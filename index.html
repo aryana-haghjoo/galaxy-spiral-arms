@@ -1,0 +1,774 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+</head>
+<body>
+<title>Spiral Arms, Live</title>
+<meta name="description" content="A galactic gas disk solved in your browser with a finite-volume code: watch spiral arms shock the gas, or grow out of noise in a self-gravitating disk.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,700&family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root {
+  --paper: #f8f7f3; --ink: #1d1c1a; --muted: #7d7a72; --rule: #dedbd2; --panel: #ffffff;
+  --accent: #c8553d; --cool: #3a8fb7; --sky: #16192e;
+  --font-display: "Source Serif 4", "DejaVu Serif", Georgia, serif;
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "DejaVu Sans Mono", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --paper: #1b1a18; --ink: #ece9e1; --muted: #9c988e; --rule: #34322d; --panel: #22211e;
+          --accent: #ee8a6a; --cool: #6bb9dc; color-scheme: dark; }
+}
+html, body { background: var(--paper); color: var(--ink); }
+body { font-family: var(--font-body); font-size: 15px; line-height: 1.5; margin: 0;
+       padding: 28px max(16px, env(safe-area-inset-left, 0px)) 40px; }
+.plate { max-width: 1060px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px; }
+header h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(2rem, 5vw, 3.1rem);
+            line-height: 1.05; margin: 0; letter-spacing: -0.01em; }
+header p { font-family: var(--font-display); font-size: 1.15rem; color: var(--muted); margin: 6px 0 0; max-width: 46em; }
+hr { border: 0; border-top: 1px solid var(--rule); margin: 0; width: 100%; }
+
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--rule); }
+.tabs button { font: 600 0.95rem var(--font-body); color: var(--muted); background: none; border: 0;
+               border-bottom: 2px solid transparent; padding: 8px 14px; cursor: pointer; margin-bottom: -1px; }
+.tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
+.tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.stage { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(280px, 1fr); gap: 26px; align-items: start; }
+@media (max-width: 800px) { .stage { grid-template-columns: 1fr; } }
+figure { margin: 0; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+#view { width: 100%; aspect-ratio: 1 / 1; display: block; border-radius: 6px; background: var(--sky);
+        cursor: crosshair; touch-action: none; }
+figcaption { font-size: 0.82rem; color: var(--muted); }
+
+.panel { display: flex; flex-direction: column; gap: 16px; }
+.lede { font-family: var(--font-display); font-size: 1.05rem; margin: 0; }
+.ctrl { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: baseline; }
+.ctrl label { font-weight: 600; font-size: 0.9rem; }
+.ctrl output { font-family: var(--font-mono); font-size: 0.85rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ctrl input[type=range] { grid-column: 1 / -1; width: 100%; accent-color: var(--accent); margin: 2px 0 0; }
+.ctrl .hint { grid-column: 1 / -1; font-size: 0.78rem; color: var(--muted); }
+.seg { display: inline-flex; border: 1px solid var(--rule); border-radius: 6px; overflow: hidden; }
+.seg button { font: 500 0.85rem var(--font-mono); background: var(--panel); color: var(--ink); border: 0; padding: 4px 12px; cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--rule); }
+.seg button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.btn { font: 600 0.88rem var(--font-body); background: var(--panel); color: var(--ink); border: 1px solid var(--rule);
+       border-radius: 6px; padding: 6px 14px; cursor: pointer; }
+.btn.primary { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.btn:focus-visible, .seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.check { display: flex; gap: 8px; align-items: center; font-size: 0.88rem; }
+.check input { accent-color: var(--accent); }
+.readout { display: grid; grid-template-columns: auto 1fr; gap: 2px 14px; font-size: 0.9rem;
+           border-top: 1px solid var(--rule); padding-top: 12px; }
+.readout dt { color: var(--muted); }
+.readout dd { margin: 0; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+#bars { width: 100%; height: 120px; display: block; }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px 30px; }
+.notes h2 { font-family: var(--font-display); font-size: 1.2rem; margin: 0 0 4px; }
+.notes p { margin: 0; color: var(--ink); }
+footer { font-size: 0.82rem; color: var(--muted); }
+footer a, .notes a { color: inherit; }
+[hidden] { display: none !important; }
+</style>
+
+<div class="plate">
+  <header>
+    <h1>Spiral arms, live</h1>
+    <p>The gas in a disk galaxy, solved in your browser with the same finite-volume code as the Python project. Pick a scenario, move the sliders, click the disk to drop in a lump of gas.</p>
+  </header>
+
+  <div class="tabs" role="tablist" aria-label="Scenario">
+    <button role="tab" id="tab-driven" aria-selected="true" aria-controls="ctl-driven">Arms that shock the gas</button>
+    <button role="tab" id="tab-selfgrav" aria-selected="false" aria-controls="ctl-selfgrav">Arms from nothing</button>
+  </div>
+
+  <div class="stage">
+    <figure>
+      <canvas id="view" width="600" height="600" aria-label="Gas surface density of the disk"></canvas>
+      <figcaption id="cap"></figcaption>
+    </figure>
+
+    <div class="panel">
+      <div class="row">
+        <button class="btn primary" id="play">Pause</button>
+        <button class="btn" id="restart">Restart</button>
+        <button class="btn" id="reseed" hidden>New noise</button>
+      </div>
+
+      <section id="ctl-driven" class="panel" role="tabpanel" aria-labelledby="tab-driven">
+        <p class="lede">A fixed two-armed spiral potential rotates through the disk. We sit in the frame that rotates with the pattern, so the arms stand still and the gas streams through them.</p>
+        <div class="ctrl"><label for="cs">Gas sound speed</label><output id="cs-o"></output>
+          <input type="range" id="cs" min="0.02" max="0.12" step="0.005" value="0.05">
+          <span class="hint">Colder gas makes thinner, sharper shocks.</span></div>
+        <div class="ctrl"><label for="F">Arm strength</label><output id="F-o"></output>
+          <input type="range" id="F" min="0" max="0.12" step="0.005" value="0.05">
+          <span class="hint">Spiral force as a fraction of the galaxy's own pull.</span></div>
+        <div class="ctrl"><label for="pitch">Pitch angle</label><output id="pitch-o"></output>
+          <input type="range" id="pitch" min="8" max="40" step="1" value="20"></div>
+        <div class="ctrl"><label for="Op">Pattern speed</label><output id="Op-o"></output>
+          <input type="range" id="Op" min="0.5" max="1.6" step="0.05" value="0.9">
+          <span class="hint">Sets where the gas overtakes the pattern (inside corotation) or falls behind (outside).</span></div>
+        <div class="ctrl"><label>Number of arms</label>
+          <span class="seg" id="mseg"><button aria-pressed="true" data-m="2">2</button><button aria-pressed="false" data-m="3">3</button><button aria-pressed="false" data-m="4">4</button></span></div>
+        <label class="check"><input type="checkbox" id="showPot" checked> Show the potential troughs (dashed)</label>
+        <label class="check"><input type="checkbox" id="showRes" checked> Show resonances</label>
+      </section>
+
+      <section id="ctl-selfgrav" class="panel" role="tabpanel" aria-labelledby="tab-selfgrav" hidden>
+        <p class="lede">No spiral is imposed. The disk starts smooth, with 2% random noise, and only its own gravity can make arms. Toomre's Q says who wins: gravity (Q &lt; 1) or pressure plus rotation (Q &gt; 1).</p>
+        <div class="ctrl"><label for="Q">Toomre Q</label><output id="Q-o"></output>
+          <input type="range" id="Q" min="0.7" max="2.5" step="0.05" value="1.0">
+          <span class="hint">Q = c<sub>s</sub>κ / (πGΣ). Lower Q = heavier disk.</span></div>
+        <dl class="readout" style="border-top:0;padding-top:0">
+          <dt>Swing amplifier predicts</dt><dd id="mpred"></dd>
+        </dl>
+        <canvas id="bars" width="400" height="120" aria-label="Strength of each arm number m"></canvas>
+      </section>
+
+      <label class="check"><input type="checkbox" id="showFlow" checked> Show gas parcels</label>
+      <div class="ctrl"><label for="speed">Simulation speed</label><output id="speed-o"></output>
+        <input type="range" id="speed" min="2" max="40" step="1" value="24"></div>
+
+      <dl class="readout">
+        <dt>Time (turns = orbits at 5 kpc)</dt><dd id="t-o"></dd>
+        <dt id="stat-l"></dt><dd id="stat-o"></dd>
+      </dl>
+    </div>
+  </div>
+
+  <hr>
+  <div class="notes">
+    <div><h2>Why treat a galaxy as a fluid?</h2>
+      <p>Interstellar gas collides with itself: its mean free path is tiny compared with an arm, so it has a pressure and can shock. Stars almost never collide, but averaged over billions of them a stellar disk still responds like a fluid on large scales, so the same picture (pressure, rotation, gravity) carries over.</p></div>
+    <div><h2>What to look for: shocks</h2>
+      <p>Gas orbits faster than the pattern inside corotation. It falls into the arm's potential trough, slows down, piles up and shocks just upstream of the trough. That thin bright ridge is where stars form. Turn the arm strength down to watch the shock soften into a gentle wave.</p></div>
+    <div><h2>What to look for: arms from nothing</h2>
+      <p>At Q = 1 a few arms (the swing amplifier predicts about 3.5) grow out of the noise over several hundred Myr to a billion years, wind up, fade and regrow. Raise Q to 1.5 or more and the same noise just shears away. Clicking a lump into a low-Q disk seeds a new arm.</p></div>
+  </div>
+  <hr>
+  <footer>
+    Grid 128 × 128 cells on a 22 kpc box; units 10 kpc, 220 km/s, 44 Myr. Isothermal MUSCL–Hancock finite-volume solver with a Rusanov flux; self-gravity by a zero-padded FFT. Ported line for line from the Python code in this repository, which runs at higher resolution.
+    <a href="https://github.com/aryana-haghjoo/galaxy-spiral-arms">Source, report and movies on GitHub</a> · by <a href="https://aryana-haghjoo.github.io">Aryana Haghjoo</a>.
+  </footer>
+</div>
+
+<script>
+// Isothermal 2D gas disk on a Cartesian grid: a JavaScript port of spiral_sim.py and formation_sim.py.
+// Same MUSCL-Hancock scheme as the Python code (HW2 backbone, adapted from Philip Mocz's finitevolume-python):
+// central-difference gradients, slope limiter, half-step predictor, piecewise-linear faces,
+// Rusanov flux, conservative update, time-centred source terms, sponge zones.
+// Arrays are flat Float64Array of length N*N, indexed [ix*N + iy] like the Python [ix, iy].
+
+(function (root) {
+'use strict';
+
+function Disk(opts) {
+  const o = Object.assign({
+    mode: 'driven',      // 'driven' = imposed spiral potential, rotating frame; 'selfgrav' = Toomre-Q disk, own gravity
+    N: 128, Lbox: 1.1, cs: 0.05, F: 0.05, pitch: 20, m: 2, Omega_p: 0.9, rc: 0.05,
+    r_in: 0.15, r_out: 1.0, t_ramp: 3.0, courant: 0.4, limiter: true,
+    Q: 1.0, soft: null, seed_amp: 0.02, seed: 3,
+  }, opts || {});
+  if (o.mode === 'selfgrav') {
+    // formation_sim defaults: no imposed spiral, inertial frame, warmer gas, disk 0.2 < r < 1.0
+    o.F = 0; o.Omega_p = 0;
+    if (!opts || opts.cs === undefined) o.cs = 0.1;
+    if (!opts || opts.r_in === undefined) o.r_in = 0.2;
+  }
+  Object.assign(this, o);
+  const N = this.N, NN = N * N;
+  this.dx = 2 * this.Lbox / N;
+  this.vol = this.dx * this.dx;
+  this.cot_i = 1 / Math.tan(this.pitch * Math.PI / 180);
+  this.eps = this.m > 0 ? this.F / (this.m * this.cot_i) : 0;
+
+  const A = () => new Float64Array(NN);
+  this.X = A(); this.Y = A(); this.r = A(); this.phi = A(); this.vc = A();
+  this.wsponge = A(); this.taper = A(); this.psi = A();
+  this.rho0 = A(); this.vx0 = A(); this.vy0 = A();
+  for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+    const k = i * N + j;
+    const x = -this.Lbox + (i + 0.5) * this.dx, y = -this.Lbox + (j + 0.5) * this.dx;
+    const r = Math.hypot(x, y), ph = Math.atan2(y, x);
+    this.X[k] = x; this.Y[k] = y; this.r[k] = r; this.phi[k] = ph;
+    this.vc[k] = r / Math.sqrt(r * r + this.rc * this.rc);
+    const w_in = Math.min(Math.max((this.r_in + 0.05 - r) / 0.05, 0), 1);
+    const w_out = Math.min(Math.max((r - this.r_out) / 0.05, 0), 1);
+    this.wsponge[k] = Math.max(w_in, w_out);
+    this.taper[k] = 1 / (1 + Math.pow(this.r_in / Math.max(r, 1e-6), 4));
+    this.psi[k] = this.m * ph + this.m * this.cot_i * Math.log(Math.max(r, 1e-6));
+  }
+
+  if (this.mode === 'selfgrav') this._initSelfGrav();
+  else {
+    for (let k = 0; k < NN; k++) {
+      const vphi = this.vc[k] - this.Omega_p * this.r[k];
+      this.rho0[k] = 1;
+      this.vx0[k] = -vphi * Math.sin(this.phi[k]);
+      this.vy0[k] = vphi * Math.cos(this.phi[k]);
+    }
+  }
+  // work arrays
+  this.Mass = A(); this.Momx = A(); this.Momy = A();
+  this._w = {};
+  for (const name of ['rho','vx','vy','rdx','rdy','udx','udy','wdx','wdy','rp','up','wp','ax','ay',
+                      'rXL','rXR','rYL','rYR','uXL','uXR','uYL','uYR','wXL','wXR','wYL','wYR',
+                      'fMX','fMxX','fMyX','fMY','fMyY','fMxY','gx','gy','tmp'])
+    this._w[name] = A();
+  this.reset();
+}
+
+Disk.prototype._initSelfGrav = function () {
+  const N = this.N, NN = N * N, cs = this.cs, rc = this.rc;
+  this.sig0 = new Float64Array(NN);
+  const lnS = new Float64Array(NN);
+  let sigmin = Infinity;
+  const sigQ = new Float64Array(NN), tap = new Float64Array(NN);
+  for (let k = 0; k < NN; k++) {
+    const r = Math.max(this.r[k], 1e-6);
+    const Om = this.vc[k] / r;
+    const dvc = rc * rc / Math.pow(r * r + rc * rc, 1.5);
+    const kappa = Math.sqrt(2 * Om * (Om + dvc));
+    sigQ[k] = cs * kappa / (Math.PI * this.Q);
+    tap[k] = 1 / (1 + Math.exp(-(r - (this.r_in + 0.08)) / 0.04)) / (1 + Math.exp((r - (this.r_out - 0.12)) / 0.04));
+    if (sigQ[k] < sigmin) sigmin = sigQ[k];
+  }
+  for (let k = 0; k < NN; k++) { this.sig0[k] = sigQ[k] * tap[k] + 1e-3 * sigmin; lnS[k] = Math.log(this.sig0[k]); }
+  const gx = new Float64Array(NN), gy = new Float64Array(NN);
+  gradient(lnS, gx, gy, N, this.dx);
+  for (let k = 0; k < NN; k++) {
+    const dlnS = this.X[k] * gx[k] + this.Y[k] * gy[k];
+    const v2 = this.vc[k] * this.vc[k];
+    const vphi = Math.sqrt(Math.max(v2 + cs * cs * dlnS, 0.05 * v2));
+    this.rho0[k] = this.sig0[k];
+    this.vx0[k] = -vphi * Math.sin(this.phi[k]);
+    this.vy0[k] = vphi * Math.cos(this.phi[k]);
+  }
+  // softened Green's function on the doubled grid (isolated boundaries), transformed once
+  this.softening = this.soft != null ? this.soft : 0.0172;   // = 2 cells at N = 256, as in the Python runs
+  const N2 = 2 * N;
+  this.fft = new FFT2(N2);
+  const gre = new Float64Array(N2 * N2), gim = new Float64Array(N2 * N2);
+  for (let i = 0; i < N2; i++) for (let j = 0; j < N2; j++) {
+    const di = (i < N ? i : i - N2) * this.dx, dj = (j < N ? j : j - N2) * this.dx;
+    gre[i * N2 + j] = -1 / Math.sqrt(di * di + dj * dj + this.softening * this.softening);
+  }
+  this.fft.forward(gre, gim, N2);
+  this.green_re = gre; this.green_im = gim;
+  this.pad_re = new Float64Array(N2 * N2); this.pad_im = new Float64Array(N2 * N2);
+  this.pot = new Float64Array(NN);
+};
+
+Disk.prototype.reset = function () {
+  const NN = this.N * this.N;
+  for (let k = 0; k < NN; k++) {
+    this.Mass[k] = this.rho0[k] * this.vol;
+    this.Momx[k] = this.rho0[k] * this.vx0[k] * this.vol;
+    this.Momy[k] = this.rho0[k] * this.vy0[k] * this.vol;
+  }
+  this.t = 0; this.nstep = 0;
+  if (this.mode === 'selfgrav') this.seedModes(this.seed_amp, 12, this.seed);
+};
+
+// random-phase seed in m = 1..mmax (formation_experiments.seed_modes)
+Disk.prototype.seedModes = function (amp, mmax, seed) {
+  const rand = mulberry32(seed);
+  const phases = []; for (let m = 1; m <= mmax; m++) phases.push(rand() * 2 * Math.PI);
+  const norm = amp / Math.sqrt(mmax / 2), NN = this.N * this.N;
+  for (let k = 0; k < NN; k++) {
+    let p = 0;
+    for (let m = 1; m <= mmax; m++) p += Math.cos(m * this.phi[k] + phases[m - 1]);
+    const rho = this.sig0[k] * (1 + p * norm * (this.wsponge[k] < 1 ? 1 : 0));
+    this.Mass[k] = rho * this.vol; this.Momx[k] = rho * this.vx0[k] * this.vol; this.Momy[k] = rho * this.vy0[k] * this.vol;
+  }
+};
+
+// add a Gaussian lump of gas at (x, y), moving with the local flow
+Disk.prototype.poke = function (x, y, amp, width) {
+  const NN = this.N * this.N;
+  for (let k = 0; k < NN; k++) {
+    if (this.wsponge[k] >= 1) continue;
+    const d2 = (this.X[k] - x) ** 2 + (this.Y[k] - y) ** 2;
+    const f = 1 + amp * Math.exp(-d2 / (2 * width * width));
+    this.Mass[k] *= f; this.Momx[k] *= f; this.Momy[k] *= f;
+  }
+};
+
+Disk.prototype.primitives = function (rho, vx, vy) {
+  const NN = this.N * this.N, vol = this.vol;
+  for (let k = 0; k < NN; k++) {
+    rho[k] = this.Mass[k] / vol;
+    vx[k] = this.Momx[k] / this.Mass[k];
+    vy[k] = this.Momy[k] / this.Mass[k];
+  }
+};
+
+Disk.prototype.density = function (out) {
+  out = out || new Float64Array(this.N * this.N);
+  for (let k = 0; k < out.length; k++) out[k] = this.Mass[k] / this.vol;
+  return out;
+};
+
+// external acceleration: fixed galaxy potential + imposed spiral + rotating-frame terms
+Disk.prototype.accel = function (vx, vy, t, ax, ay) {
+  const NN = this.N * this.N, rc2 = this.rc * this.rc, Op = this.Omega_p;
+  const amp = this.eps * Math.min(t / this.t_ramp, 1);
+  for (let k = 0; k < NN; k++) {
+    const X = this.X[k], Y = this.Y[k], r = Math.max(this.r[k], 1e-6);
+    const g0 = -r / (r * r + rc2);
+    let gx = g0 * X / r, gy = g0 * Y / r;
+    if (amp !== 0) {
+      const s = amp * Math.sin(this.psi[k]) * this.taper[k];
+      const gr = s * this.m * this.cot_i / r, gp = s * this.m / r;
+      const c = X / r, sn = Y / r;
+      gx += gr * c - gp * sn; gy += gr * sn + gp * c;
+    }
+    if (Op !== 0) { gx += 2 * Op * vy[k] + Op * Op * X; gy += -2 * Op * vx[k] + Op * Op * Y; }
+    ax[k] = gx; ay[k] = gy;
+  }
+};
+
+// gravity of the non-axisymmetric part of the disk (G = 1), zero-padded FFT convolution
+Disk.prototype.sgAccel = function (rho, gx, gy) {
+  const N = this.N, N2 = 2 * N, re = this.pad_re, im = this.pad_im, vol = this.vol;
+  re.fill(0); im.fill(0);
+  for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) re[i * N2 + j] = (rho[i * N + j] - this.sig0[i * N + j]) * vol;
+  this.fft.forward(re, im, N);            // only the first N rows are non-zero
+  const Gr = this.green_re, Gi = this.green_im;
+  for (let k = 0; k < N2 * N2; k++) {
+    const a = re[k], b = im[k];
+    re[k] = a * Gr[k] - b * Gi[k]; im[k] = a * Gi[k] + b * Gr[k];
+  }
+  this.fft.inverse(re, im, N);            // only the first N rows are needed
+  const pot = this.pot;
+  for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) pot[i * N + j] = re[i * N2 + j];
+  gradient(pot, gx, gy, N, this.dx);
+  for (let k = 0; k < N * N; k++) { gx[k] = -gx[k]; gy[k] = -gy[k]; }
+};
+
+Disk.prototype.accelFull = function (rho, vx, vy, t, ax, ay) {
+  this.accel(vx, vy, t, ax, ay);
+  if (this.mode === 'selfgrav') {
+    const w = this._w;
+    this.sgAccel(rho, w.gx, w.gy);
+    for (let k = 0; k < ax.length; k++) { ax[k] += w.gx[k]; ay[k] += w.gy[k]; }
+  }
+};
+
+Disk.prototype.step = function (dt_max) {
+  const N = this.N, NN = N * N, cs = this.cs, cs2 = cs * cs, dx = this.dx, w = this._w;
+  const rho = w.rho, vx = w.vx, vy = w.vy;
+  this.primitives(rho, vx, vy);
+  let dtmin = Infinity;
+  for (let k = 0; k < NN; k++) {
+    const d = dx / (cs + Math.sqrt(vx[k] * vx[k] + vy[k] * vy[k]));
+    if (d < dtmin) dtmin = d;
+  }
+  const dt = Math.min(this.courant * dtmin, dt_max === undefined ? Infinity : dt_max);
+
+  gradient(rho, w.rdx, w.rdy, N, dx);
+  gradient(vx, w.udx, w.udy, N, dx);
+  gradient(vy, w.wdx, w.wdy, N, dx);
+  if (this.limiter) {
+    slopeLimit(rho, w.rdx, w.rdy, N, dx);
+    slopeLimit(vx, w.udx, w.udy, N, dx);
+    slopeLimit(vy, w.wdx, w.wdy, N, dx);
+  }
+  this.accelFull(rho, vx, vy, this.t, w.ax, w.ay);
+  for (let k = 0; k < NN; k++) {
+    const r = rho[k], u = vx[k], v = vy[k];
+    w.rp[k] = r - 0.5 * dt * (u * w.rdx[k] + r * w.udx[k] + v * w.rdy[k] + r * w.wdy[k]);
+    w.up[k] = u - 0.5 * dt * (u * w.udx[k] + v * w.udy[k] + cs2 * w.rdx[k] / r - w.ax[k]);
+    w.wp[k] = v - 0.5 * dt * (u * w.wdx[k] + v * w.wdy[k] + cs2 * w.rdy[k] / r - w.ay[k]);
+  }
+  toFaces(w.rp, w.rdx, w.rdy, N, dx, w.rXL, w.rXR, w.rYL, w.rYR);
+  toFaces(w.up, w.udx, w.udy, N, dx, w.uXL, w.uXR, w.uYL, w.uYR);
+  toFaces(w.wp, w.wdx, w.wdy, N, dx, w.wXL, w.wXR, w.wYL, w.wYR);
+  rusanov(w.rXL, w.rXR, w.uXL, w.uXR, w.wXL, w.wXR, cs, w.fMX, w.fMxX, w.fMyX);
+  rusanov(w.rYL, w.rYR, w.wYL, w.wYR, w.uYL, w.uYR, cs, w.fMY, w.fMyY, w.fMxY);
+  applyFluxes(this.Mass, w.fMX, w.fMY, N, dx, dt);
+  applyFluxes(this.Momx, w.fMxX, w.fMxY, N, dx, dt);
+  applyFluxes(this.Momy, w.fMyX, w.fMyY, N, dx, dt);
+
+  this.accelFull(w.rp, w.up, w.wp, this.t + 0.5 * dt, w.ax, w.ay);
+  const vol = this.vol;
+  for (let k = 0; k < NN; k++) {
+    this.Momx[k] += dt * w.rp[k] * w.ax[k] * vol;
+    this.Momy[k] += dt * w.rp[k] * w.ay[k] * vol;
+  }
+  // sponge zones
+  for (let k = 0; k < NN; k++) {
+    const f = Math.min(Math.max(this.wsponge[k] * dt / 0.05, 0), 1);
+    if (f === 0) continue;
+    let r = this.Mass[k] / vol, u = this.Momx[k] / this.Mass[k], v = this.Momy[k] / this.Mass[k];
+    r += f * (this.rho0[k] - r); u += f * (this.vx0[k] - u); v += f * (this.vy0[k] - v);
+    this.Mass[k] = r * vol; this.Momx[k] = r * u * vol; this.Momy[k] = r * v * vol;
+  }
+  this.t += dt; this.nstep++;
+  return dt;
+};
+
+Disk.prototype.run = function (tEnd) { while (this.t < tEnd - 1e-12) this.step(tEnd - this.t); };
+
+// |A_m| = |sum dSigma e^{-i m phi}| / sum Sigma_0 over r1 < r < r2  (formation_sim.mode_amps)
+Disk.prototype.modeAmps = function (r1, r2, mmax) {
+  r1 = r1 || 0.3; r2 = r2 || 0.8; mmax = mmax || 10;
+  const NN = this.N * this.N, base = this.mode === 'selfgrav' ? this.sig0 : this.rho0;
+  const re = new Float64Array(mmax + 1), im = new Float64Array(mmax + 1);
+  let norm = 0;
+  for (let k = 0; k < NN; k++) {
+    const r = this.r[k]; if (r <= r1 || r >= r2) continue;
+    const d = this.Mass[k] / this.vol - base[k], ph = this.phi[k];
+    norm += base[k];
+    for (let m = 0; m <= mmax; m++) { re[m] += d * Math.cos(m * ph); im[m] -= d * Math.sin(m * ph); }
+  }
+  const out = new Float64Array(mmax + 1);
+  for (let m = 0; m <= mmax; m++) out[m] = Math.hypot(re[m], im[m]) / norm;
+  return out;
+};
+
+// swing-amplifier arm number, m = 2 pi r / (2 lambda_crit), flat rotation curve
+Disk.prototype.mPredicted = function (r) {
+  r = r || 0.6;
+  const k = Math.SQRT2 / r, sig = this.cs * k / (Math.PI * this.Q), lam = 4 * Math.PI * Math.PI * sig / (k * k);
+  return 2 * Math.PI * r / (2 * lam);
+};
+
+// resonance radii for the driven mode, from Omega(r) and kappa(r) of the model rotation curve
+Disk.prototype.resonances = function () {
+  const rc = this.rc, Op = this.Omega_p, m = this.m;
+  const Om = r => 1 / Math.sqrt(r * r + rc * rc);
+  const kap = r => { const om = Om(r), dv = rc * rc / Math.pow(r * r + rc * rc, 1.5); return Math.sqrt(2 * om * (om + dv)); };
+  const root = (f, a, b) => { let fa = f(a); if (fa * f(b) > 0) return null;
+    for (let i = 0; i < 80; i++) { const c = 0.5 * (a + b), fc = f(c); if (fa * fc <= 0) b = c; else { a = c; fa = fc; } } return 0.5 * (a + b); };
+  return {
+    ilr: root(r => Om(r) - kap(r) / m - Op, 1e-3, 5),
+    cr: root(r => Om(r) - Op, 1e-3, 50),
+    olr: root(r => Om(r) + kap(r) / m - Op, 1e-3, 50),
+  };
+};
+
+// ---- HW2 numerical routines (kh_sim.py), periodic in both directions --------------
+function gradient(f, fdx, fdy, N, dx) {
+  const h = 1 / (2 * dx);
+  for (let i = 0; i < N; i++) {
+    const ip = (i + 1) % N, im = (i - 1 + N) % N;
+    for (let j = 0; j < N; j++) {
+      const jp = (j + 1) % N, jm = (j - 1 + N) % N, k = i * N + j;
+      fdx[k] = (f[ip * N + j] - f[im * N + j]) * h;
+      fdy[k] = (f[i * N + jp] - f[i * N + jm]) * h;
+    }
+  }
+}
+
+function slopeLimit(f, fdx, fdy, N, dx) {
+  const e = g => g + (g === 0 ? 1e-8 : 0);
+  const clip = v => Math.max(0, Math.min(1, v));
+  for (let i = 0; i < N; i++) {
+    const ip = (i + 1) % N, im = (i - 1 + N) % N;
+    for (let j = 0; j < N; j++) {
+      const jp = (j + 1) % N, jm = (j - 1 + N) % N, k = i * N + j, fk = f[k];
+      let gx = fdx[k];
+      gx = clip(((fk - f[im * N + j]) / dx) / e(gx)) * gx;
+      gx = clip((-(fk - f[ip * N + j]) / dx) / e(gx)) * gx;
+      let gy = fdy[k];
+      gy = clip(((fk - f[i * N + jm]) / dx) / e(gy)) * gy;
+      gy = clip((-(fk - f[i * N + jp]) / dx) / e(gy)) * gy;
+      fdx[k] = gx; fdy[k] = gy;
+    }
+  }
+}
+
+// XL = state on the +x side of the face (from cell i+1), XR = state on the -x side (from cell i)
+function toFaces(f, fdx, fdy, N, dx, XL, XR, YL, YR) {
+  const h = 0.5 * dx;
+  for (let i = 0; i < N; i++) {
+    const ip = (i + 1) % N;
+    for (let j = 0; j < N; j++) {
+      const jp = (j + 1) % N, k = i * N + j, kx = ip * N + j, ky = i * N + jp;
+      XL[k] = f[kx] - fdx[kx] * h;
+      XR[k] = f[k] + fdx[k] * h;
+      YL[k] = f[ky] - fdy[ky] * h;
+      YR[k] = f[k] + fdy[k] * h;
+    }
+  }
+}
+
+function rusanov(rL, rR, uL, uR, wL, wR, cs, fM, fMu, fMw) {
+  const cs2 = cs * cs;
+  for (let k = 0; k < rL.length; k++) {
+    const a = rL[k], b = rR[k], ua = uL[k], ub = uR[k], wa = wL[k], wb = wR[k];
+    const C = cs + Math.max(Math.abs(ua), Math.abs(ub));
+    fM[k] = 0.5 * (a * ua + b * ub) - 0.5 * C * (a - b);
+    fMu[k] = 0.5 * (a * ua * ua + cs2 * a + b * ub * ub + cs2 * b) - 0.5 * C * (a * ua - b * ub);
+    fMw[k] = 0.5 * (a * ua * wa + b * ub * wb) - 0.5 * C * (a * wa - b * wb);
+  }
+}
+
+function applyFluxes(F, fX, fY, N, dx, dt) {
+  const c = dt * dx;
+  for (let i = 0; i < N; i++) {
+    const im = (i - 1 + N) % N;
+    for (let j = 0; j < N; j++) {
+      const jm = (j - 1 + N) % N, k = i * N + j;
+      F[k] -= c * (fX[k] - fX[im * N + j]) + c * (fY[k] - fY[i * N + jm]);
+    }
+  }
+}
+
+// ---- radix-2 complex FFT on an n x n grid ------------------------------------------
+function FFT2(n) {
+  this.n = n;
+  this.levels = Math.round(Math.log2(n));
+  this.cos = new Float64Array(n / 2); this.sin = new Float64Array(n / 2);
+  for (let i = 0; i < n / 2; i++) { this.cos[i] = Math.cos(2 * Math.PI * i / n); this.sin[i] = Math.sin(2 * Math.PI * i / n); }
+  this.rev = new Uint32Array(n);
+  for (let i = 0; i < n; i++) { let r = 0; for (let b = 0; b < this.levels; b++) r |= ((i >>> b) & 1) << (this.levels - 1 - b); this.rev[i] = r; }
+  this.br = new Float64Array(n); this.bi = new Float64Array(n);
+}
+// in-place 1D transform of n values at re[off + s*i]
+FFT2.prototype._1d = function (re, im, off, s, inv) {
+  const n = this.n, br = this.br, bi = this.bi, rev = this.rev, C = this.cos, S = this.sin;
+  for (let i = 0; i < n; i++) { const r = rev[i]; br[r] = re[off + s * i]; bi[r] = im[off + s * i]; }
+  const sg = inv ? 1 : -1;
+  for (let size = 2; size <= n; size <<= 1) {
+    const half = size >>> 1, step = n / size;
+    for (let i = 0; i < n; i += size) for (let j = 0, t = 0; j < half; j++, t += step) {
+      const a = i + j, b = a + half;
+      const wr = C[t], wi = sg * S[t];
+      const xr = br[b] * wr - bi[b] * wi, xi = br[b] * wi + bi[b] * wr;
+      br[b] = br[a] - xr; bi[b] = bi[a] - xi; br[a] += xr; bi[a] += xi;
+    }
+  }
+  const sc = inv ? 1 / n : 1;
+  for (let i = 0; i < n; i++) { re[off + s * i] = br[i] * sc; im[off + s * i] = bi[i] * sc; }
+};
+// forward 2D. Only rows [0, nRows) are non-zero on input, so only those need the first (along-row) pass.
+FFT2.prototype.forward = function (re, im, nRows) {
+  const n = this.n; nRows = nRows || n;
+  for (let i = 0; i < nRows; i++) this._1d(re, im, i * n, 1, false);
+  for (let j = 0; j < n; j++) this._1d(re, im, j, n, false);
+};
+// inverse 2D. Only rows [0, nRows) are needed on output, so only those get the last (along-row) pass.
+FFT2.prototype.inverse = function (re, im, nRows) {
+  const n = this.n; nRows = nRows || n;
+  for (let j = 0; j < n; j++) this._1d(re, im, j, n, true);
+  for (let i = 0; i < nRows; i++) this._1d(re, im, i * n, 1, true);
+};
+
+function mulberry32(a) {
+  return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+}
+
+root.Disk = Disk; root.FFT2 = FFT2; root.mulberry32 = mulberry32;
+})(typeof module !== 'undefined' ? module.exports : window);
+
+</script>
+<script>
+(function () {
+'use strict';
+const INFERNO = (function (h) { const a = new Uint8Array(768); for (let i = 0; i < 768; i++) a[i] = parseInt(h.substr(2 * i, 2), 16); return a; })('00000401000501010601010802010a02020c02020e03021004031204031405041706041907051b08051d09061f0a07220b07240c08260d08290e092b10092d110a30120a32140b34150b37160b39180c3c190c3e1b0c411c0c431e0c451f0c48210c4a230c4c240c4f260c51280b53290b552b0b572d0b592f0a5b310a5c320a5e340a5f3609613809623909633b09643d09653e0966400a67420a68440a68450a69470b6a490b6a4a0c6b4c0c6b4d0d6c4f0d6c510e6c520e6d540f6d550f6d57106e59106e5a116e5c126e5d126e5f136e61136e62146e64156e65156e67166e69166e6a176e6c186e6d186e6f196e71196e721a6e741a6e751b6e771c6d781c6d7a1d6d7c1d6d7d1e6d7f1e6c801f6c82206c84206b85216b87216b88226a8a226a8c23698d23698f24699025689225689326679526679727669827669a28659b29649d29649f2a63a02a63a22b62a32c61a52c60a62d60a82e5fa92e5eab2f5ead305dae305cb0315bb1325ab3325ab43359b63458b73557b93556ba3655bc3754bd3853bf3952c03a51c13a50c33b4fc43c4ec63d4dc73e4cc83f4bca404acb4149cc4248ce4347cf4446d04545d24644d34743d44842d54a41d74b3fd84c3ed94d3dda4e3cdb503bdd513ade5238df5337e05536e15635e25734e35933e45a31e55c30e65d2fe75e2ee8602de9612bea632aeb6429eb6628ec6726ed6925ee6a24ef6c23ef6e21f06f20f1711ff1731df2741cf3761bf37819f47918f57b17f57d15f67e14f68013f78212f78410f8850ff8870ef8890cf98b0bf98c0af98e09fa9008fa9207fa9407fb9606fb9706fb9906fb9b06fb9d07fc9f07fca108fca309fca50afca60cfca80dfcaa0ffcac11fcae12fcb014fcb216fcb418fbb61afbb81dfbba1ffbbc21fbbe23fac026fac228fac42afac62df9c72ff9c932f9cb35f8cd37f8cf3af7d13df7d340f6d543f6d746f5d949f5db4cf4dd4ff4df53f4e156f3e35af3e55df2e661f2e865f2ea69f1ec6df1ed71f1ef75f1f179f2f27df2f482f3f586f3f68af4f88ef5f992f6fa96f8fb9af9fc9dfafda1fcffa4');
+const $ = id => document.getElementById(id);
+const view = $('view'), vctx = view.getContext('2d');
+const N = 128, L = 1.1, TU = 44;            // grid, half box, Myr per time unit
+const off = document.createElement('canvas'); off.width = N; off.height = N;
+const octx = off.getContext('2d'), img = octx.createImageData(N, N);
+
+let mode = 'driven', disk = null, running = true, nArms = 2, seed = 3;
+let tracers = [], history = [];
+const rho = new Float64Array(N * N);
+
+function params() {
+  if (mode === 'driven') return { mode, N, cs: +$('cs').value, F: +$('F').value, pitch: +$('pitch').value, Omega_p: +$('Op').value, m: nArms };
+  return { mode, N, Q: +$('Q').value, seed };
+}
+function restart() {
+  disk = new Disk(params());
+  history = []; spawnTracers(); updateStatic(); draw();
+}
+
+// ---- gas parcels (passive tracers) ---------------------------------------------------
+function rand(a, b) { return a + (b - a) * Math.random(); }
+function newTracer() { const r = Math.sqrt(rand(disk.r_in + 0.08, 0.97) ** 2), p = rand(0, 2 * Math.PI); return { x: r * Math.cos(p), y: r * Math.sin(p), age: rand(0, 6) }; }
+function spawnTracers() { tracers = []; for (let i = 0; i < 260; i++) tracers.push(newTracer()); }
+function velAt(x, y) {
+  const fi = (x + L) / disk.dx - 0.5, fj = (y + L) / disk.dx - 0.5;
+  const i0 = Math.max(0, Math.min(N - 2, Math.floor(fi))), j0 = Math.max(0, Math.min(N - 2, Math.floor(fj)));
+  const ti = fi - i0, tj = fj - j0; let vx = 0, vy = 0;
+  for (const [di, dj, w] of [[0, 0, (1 - ti) * (1 - tj)], [1, 0, ti * (1 - tj)], [0, 1, (1 - ti) * tj], [1, 1, ti * tj]]) {
+    const k = (i0 + di) * N + j0 + dj; vx += w * disk.Momx[k] / disk.Mass[k]; vy += w * disk.Momy[k] / disk.Mass[k];
+  }
+  return [vx, vy];
+}
+function moveTracers(dt) {
+  const sub = Math.max(1, Math.ceil(dt / 0.02)), h = dt / sub;
+  for (const p of tracers) {
+    for (let s = 0; s < sub; s++) {     // midpoint rule
+      const [u1, v1] = velAt(p.x, p.y), [u2, v2] = velAt(p.x + 0.5 * h * u1, p.y + 0.5 * h * v1);
+      p.x += h * u2; p.y += h * v2;
+    }
+    p.age -= dt; const r = Math.hypot(p.x, p.y);
+    if (p.age < 0 || r < disk.r_in + 0.05 || r > 1.0) Object.assign(p, newTracer(), { age: rand(4, 8) });
+  }
+}
+
+// ---- drawing -------------------------------------------------------------------------
+function toPx(x, y) { const s = view.width / (2 * L); return [(x + L) * s, (L - y) * s]; }
+function draw() {
+  disk.density(rho);
+  let ref = 1, lo = -0.7, hi = 1.0;
+  if (mode === 'selfgrav') { ref = disk.sig0Ref; lo = -1.6; hi = 0.9; }
+  const d = img.data;
+  for (let px = 0; px < N; px++) for (let py = 0; py < N; py++) {
+    const v = Math.log10(Math.max(rho[px * N + (N - 1 - py)] / ref, 1e-3));
+    const c = Math.max(0, Math.min(255, Math.round((v - lo) / (hi - lo) * 255))) * 3, o = (py * N + px) * 4;
+    d[o] = INFERNO[c]; d[o + 1] = INFERNO[c + 1]; d[o + 2] = INFERNO[c + 2]; d[o + 3] = 255;
+  }
+  octx.putImageData(img, 0, 0);
+  vctx.imageSmoothingEnabled = true; vctx.imageSmoothingQuality = 'high';
+  vctx.drawImage(off, 0, 0, view.width, view.height);
+  const S = view.width / (2 * L), dpr = view.width / view.clientWidth || 1;
+
+  if (mode === 'driven' && $('showPot').checked && disk.F > 0) {
+    vctx.save(); vctx.strokeStyle = 'rgba(140,220,255,0.75)'; vctx.lineWidth = 1.4 * dpr; vctx.setLineDash([5 * dpr, 5 * dpr]);
+    for (let n = 0; n < disk.m; n++) {
+      vctx.beginPath();
+      for (let r = disk.r_in + 0.03; r <= disk.r_out; r += 0.005) {
+        const ph = (Math.PI * (2 * n + 1)) / disk.m - disk.cot_i * Math.log(r);   // psi = pi: potential minimum
+        const [X, Y] = toPx(r * Math.cos(ph), r * Math.sin(ph));
+        r === disk.r_in + 0.03 ? vctx.moveTo(X, Y) : vctx.lineTo(X, Y);
+      }
+      vctx.stroke();
+    }
+    vctx.restore();
+  }
+  if (mode === 'driven' && $('showRes').checked) {
+    const res = disk.resonances();
+    vctx.save(); vctx.lineWidth = 1 * dpr; vctx.setLineDash([2 * dpr, 4 * dpr]); vctx.font = `${11 * dpr}px "IBM Plex Mono", monospace`;
+    for (const [key, lab] of [['ilr', 'ILR'], ['cr', 'corotation'], ['olr', 'OLR']]) {
+      const r = res[key]; if (!r || r > L * 1.35) continue;
+      vctx.strokeStyle = vctx.fillStyle = 'rgba(255,255,255,0.55)';
+      vctx.beginPath(); vctx.arc(view.width / 2, view.height / 2, r * S, 0, 2 * Math.PI); vctx.stroke();
+      const a = -Math.PI / 4, [X, Y] = toPx(r * Math.cos(a), r * Math.sin(a));
+      if (X < view.width - 20 && Y < view.height - 6) vctx.fillText(lab, X + 4 * dpr, Y + 12 * dpr);
+    }
+    vctx.restore();
+  }
+  if ($('showFlow').checked) {
+    vctx.save(); vctx.fillStyle = 'rgba(255,255,255,0.8)';
+    for (const p of tracers) { const [X, Y] = toPx(p.x, p.y); vctx.fillRect(X - 1.1 * dpr, Y - 1.1 * dpr, 2.2 * dpr, 2.2 * dpr); }
+    vctx.restore();
+  }
+  updateReadout();
+}
+
+function ringContrast(r0) {    // max/min density on a ring, as in the Python diagnostics
+  let mx = -Infinity, mn = Infinity;
+  for (let a = 0; a < 720; a++) {
+    const ph = a * Math.PI / 360, fi = (r0 * Math.cos(ph) + L) / disk.dx - 0.5, fj = (r0 * Math.sin(ph) + L) / disk.dx - 0.5;
+    const i0 = Math.floor(fi), j0 = Math.floor(fj), ti = fi - i0, tj = fj - j0;
+    const v = (1 - ti) * (1 - tj) * rho[i0 * N + j0] + ti * (1 - tj) * rho[(i0 + 1) * N + j0] + (1 - ti) * tj * rho[i0 * N + j0 + 1] + ti * tj * rho[(i0 + 1) * N + j0 + 1];
+    mx = Math.max(mx, v); mn = Math.min(mn, v);
+  }
+  return mx / mn;
+}
+
+const bars = $('bars'), bctx = bars.getContext('2d');
+function drawBars(A) {
+  const W = bars.width = bars.clientWidth * devicePixelRatio, H = bars.height = 120 * devicePixelRatio, d = devicePixelRatio;
+  const cs = getComputedStyle(document.documentElement);
+  bctx.clearRect(0, 0, W, H);
+  const M = 8, pad = 22 * d, bw = (W - pad) / M, top = Math.max(0.06, ...A.slice(1, M + 1));
+  bctx.font = `${11 * d}px "IBM Plex Mono", monospace`; bctx.textAlign = 'center';
+  let best = 1; for (let m = 1; m <= M; m++) if (A[m] > A[best]) best = m;
+  for (let m = 1; m <= M; m++) {
+    const h = (H - 34 * d) * A[m] / top, x = pad + (m - 1) * bw;
+    bctx.fillStyle = m === best ? cs.getPropertyValue('--accent') : cs.getPropertyValue('--rule');
+    bctx.fillRect(x + 3 * d, H - 18 * d - h, bw - 6 * d, h);
+    bctx.fillStyle = cs.getPropertyValue('--muted'); bctx.fillText(m, x + bw / 2, H - 4 * d);
+  }
+  bctx.save(); bctx.translate(9 * d, (H - 18 * d) / 2); bctx.rotate(-Math.PI / 2); bctx.fillText('arm strength', 0, 0); bctx.restore();
+  bctx.textAlign = 'right'; bctx.fillText('arm number m →', W, 12 * d);
+}
+
+function updateReadout() {
+  const myr = disk.t * TU, turns = disk.t / (2 * Math.PI * 0.5);   // orbital period at 5 kpc = pi time units
+  $('t-o').textContent = `${myr.toFixed(0)} Myr · ${turns.toFixed(1)} turns`;
+  if (mode === 'driven') {
+    $('stat-l').textContent = 'Arm contrast (4.5 kpc)';
+    $('stat-o').textContent = `${ringContrast(0.45).toFixed(2)} ×`;
+  } else {
+    const A = disk.modeAmps(0.3, 0.8, 8); let best = 1; for (let m = 1; m <= 8; m++) if (A[m] > A[best]) best = m;
+    $('stat-l').textContent = 'Strongest arm number';
+    $('stat-o').textContent = A[best] > 0.02 ? `m = ${best}  (${(100 * A[best]).toFixed(1)}% of the disk)` : `none yet  (largest ${(100 * A[best]).toFixed(1)}%)`;
+    drawBars(A);
+  }
+}
+
+function updateStatic() {
+  const kms = v => (v * 220).toFixed(0);
+  $('cs-o').textContent = `${kms(+$('cs').value)} km/s`;
+  $('F-o').textContent = `${(100 * $('F').value).toFixed(1)}%`;
+  $('pitch-o').textContent = `${$('pitch').value}°`;
+  $('Op-o').textContent = `${(+$('Op').value * 22).toFixed(0)} km/s/kpc`;
+  $('Q-o').textContent = (+$('Q').value).toFixed(2);
+  $('speed-o').textContent = `${$('speed').value} ms per frame`;
+  if (mode === 'selfgrav') {
+    $('mpred').textContent = `m ≈ ${disk.mPredicted().toFixed(1)} arms`;
+    let s = 0, c = 0; for (let k = 0; k < N * N; k++) if (disk.wsponge[k] < 1 && disk.r[k] > 0.4 && disk.r[k] < 0.7) { s += disk.sig0[k]; c++; }
+    disk.sig0Ref = s / c;
+    $('cap').textContent = 'Gas surface density (log scale), inertial frame: the disk turns counter-clockwise. Click to add a lump of gas.';
+  } else {
+    $('cap').textContent = 'Gas surface density (log scale) in the frame rotating with the spiral pattern. Dashed blue: bottom of the spiral potential. Click to add a lump of gas.';
+  }
+}
+
+// ---- loop ----------------------------------------------------------------------------
+function frame() {
+  if (running && disk) {
+    const budget = +$('speed').value, t0 = performance.now(), tStart = disk.t;
+    do { disk.step(); } while (performance.now() - t0 < budget);
+    if ($('showFlow').checked) moveTracers(disk.t - tStart);
+    draw();
+  }
+  requestAnimationFrame(frame);
+}
+
+// ---- wiring --------------------------------------------------------------------------
+function setMode(m) {
+  mode = m;
+  for (const [id, mm] of [['tab-driven', 'driven'], ['tab-selfgrav', 'selfgrav']]) $(id).setAttribute('aria-selected', String(mm === m));
+  $('ctl-driven').hidden = m !== 'driven'; $('ctl-selfgrav').hidden = m !== 'selfgrav'; $('reseed').hidden = m !== 'selfgrav';
+  $('speed').value = m === 'driven' ? 12 : 24;
+  restart();
+}
+$('tab-driven').onclick = () => setMode('driven');
+$('tab-selfgrav').onclick = () => setMode('selfgrav');
+$('play').onclick = () => { running = !running; $('play').textContent = running ? 'Pause' : 'Play'; };
+$('restart').onclick = restart;
+$('reseed').onclick = () => { seed = (seed * 7 + 11) % 1000; restart(); };
+let pend = null;
+for (const id of ['cs', 'F', 'pitch', 'Op', 'Q']) $(id).addEventListener('input', () => { updateStatic(); clearTimeout(pend); pend = setTimeout(restart, 150); });
+$('speed').addEventListener('input', updateStatic);
+for (const id of ['showPot', 'showRes', 'showFlow']) $(id).addEventListener('change', draw);
+$('mseg').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  nArms = +b.dataset.m; for (const x of $('mseg').children) x.setAttribute('aria-pressed', String(x === b)); restart();
+});
+view.addEventListener('pointerdown', e => {
+  const r = view.getBoundingClientRect();
+  const x = ((e.clientX - r.left) / r.width) * 2 * L - L, y = L - ((e.clientY - r.top) / r.height) * 2 * L;
+  disk.poke(x, y, mode === 'selfgrav' ? 0.6 : 1.0, 0.045); draw();
+});
+function resize() { const s = Math.round(view.clientWidth * devicePixelRatio); if (s && view.width !== s) { view.width = view.height = s; if (disk) draw(); } }
+new ResizeObserver(resize).observe(view);
+resize(); setMode('driven'); requestAnimationFrame(frame);
+})();
+</script>
+
+</body>
+</html>

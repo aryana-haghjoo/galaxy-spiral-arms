@@ -1,0 +1,75 @@
+# Spiral arms, live
+
+Gas in a disk galaxy, simulated with a 2D finite-volume code. Two questions:
+
+1. **What does a spiral arm do to the gas?** A rotating spiral potential drives the gas through the arms, where it piles up into thin shocks.
+2. **Where do arms come from?** A self-gravitating gas disk with Toomre Q ≈ 1 grows arms out of 2% noise on its own. At Q ≥ 1.5 it stays smooth.
+
+**Live demo:** https://aryana-haghjoo.github.io/galaxy-spiral-arms/
+
+The page runs the same solver in your browser. Move the sliders (sound speed, arm strength, pitch angle, pattern speed, Toomre Q), click the disk to drop in a lump of gas, and watch the gas parcels stream through the arms.
+
+<p align="center">
+  <img src="simulation/spiral_movie.gif" width="45%" alt="Gas shocking in a driven two-armed spiral">
+  <img src="simulation/movie_formation_hero.gif" width="45%" alt="Arms growing in a self-gravitating disk at Q = 1">
+</p>
+
+## What you can do on the page
+
+- **Arms that shock the gas.** A fixed two-, three- or four-armed spiral potential, viewed in the frame rotating with the pattern, so the arms stand still and the gas streams through them. The dashed blue curves mark the bottom of the potential, and the dotted circles mark the inner Lindblad resonance and corotation. Colder gas or a stronger arm gives a sharper shock.
+- **Arms from nothing.** No imposed spiral. The disk is set up at a chosen Toomre Q and seeded with random noise in m = 1–12. The bar chart shows how strong each arm number m is, next to the swing-amplifier prediction.
+
+The browser version runs on a 128 × 128 grid. The Python runs in `simulation/` use 256² (and 512² for the resolution test).
+
+## The physics in one paragraph
+
+Each grid cell stores the gas mass and momentum. The gas is isothermal (P = c_s²Σ), so there is no energy equation. Every step is a MUSCL–Hancock update: slope-limited gradients, a half-step predictor, piecewise-linear face states, a Rusanov flux and a conservative update. Gravity comes from a fixed flat rotation curve, plus either an imposed logarithmic spiral (driven runs, in the rotating frame, with Coriolis and centrifugal terms) or the disk's own gravity (formation runs, from a zero-padded FFT convolution with isolated boundaries). Only the non-axisymmetric part of the disk's gravity is computed, so the initial disk is in exact equilibrium and anything that grows is a real instability. Sponge zones near the centre and the box edge hold the gas at its initial circular orbit.
+
+Units: 10 kpc, 220 km/s, 44 Myr.
+
+## Files
+
+| Path | Purpose |
+|---|---|
+| `index.html` | Interactive page (generated; open it in a browser or serve it with GitHub Pages) |
+| `web/solver.js` | JavaScript port of the solver. It matches the Python code to machine precision |
+| `web/page.html` | Page source (layout, controls, drawing) |
+| `build_site.sh` | Inlines `web/solver.js` into `web/page.html` and writes `index.html` |
+| `simulation/` | The Python project: solver, run scripts, results notebook, figures, movies and report. See [`simulation/README.md`](simulation/README.md) |
+| `simulation/Spiral_Arms.ipynb` | Results notebook, already executed |
+| `simulation/report/Spiral_Arms_Report.pdf` | Project report (driven-arm runs) |
+
+After editing anything in `web/`, run `./build_site.sh` to regenerate `index.html`.
+
+## Run the Python code
+
+```bash
+pip install -r requirements.txt
+cd simulation
+python experiments.py                 # driven runs -> results_spiral.pkl.gz (~30 min; a copy is already included)
+python figures.py                     # all fig_*.png from the saved results
+python formation_experiments.py 1.0   # self-gravity run at Q = 1 (~4 min); also 1.5 and 2.5
+python movies.py formation            # formation movies
+```
+
+Or open `simulation/Spiral_Arms.ipynb` and Run All (about 30 s, since it loads the saved results).
+
+## Hosting on GitHub Pages
+
+Push the repository, then go to **Settings → Pages** and set the source to the `main` branch, root folder. The page is then served at `https://<user>.github.io/<repo>/`.
+
+## Credit
+
+- The finite-volume solver (`simulation/kh_sim.py`) is adapted from Philip Mocz, *Create Your Own Finite Volume Fluid Simulation (With Python)*, 2020, https://github.com/pmocz/finitevolume-python (GPL-3.0).
+- Written as the final project for a graduate course in astrophysical fluid dynamics at the University of California, Riverside (Fall 2026). Course reading: G. I. Ogilvie, *Astrophysical fluid dynamics*, J. Plasma Phys. 82, 205820301 (2016), arXiv:1604.03835, and D. Tong's lecture notes on fluid mechanics.
+- Physics background: Lin & Shu 1964 (ApJ 140, 646) on density waves, Roberts 1969 (ApJ 158, 123) on spiral shocks, Toomre 1964 (ApJ 139, 1217) on disk stability.
+
+## Citation
+
+If you use this code, please cite the repository:
+
+> Haghjoo, A. 2026, *Spiral arms, live: gas dynamics of spiral arms in a 2D finite-volume simulation*, https://github.com/aryana-haghjoo/galaxy-spiral-arms
+
+## License
+
+Released under the [GNU General Public License v3.0](LICENSE), the same license as the finite-volume code it builds on.
