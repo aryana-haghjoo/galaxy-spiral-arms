@@ -8,6 +8,7 @@ authors:
     given-names: Aryana
     orcid: "https://orcid.org/0009-0006-3071-7143"
     affiliation: "Department of Physics and Astronomy, University of California Riverside"
+doi: 10.5281/zenodo.24798735
 license: GPL-3.0-only
 repository-code: "https://github.com/aryana-haghjoo/galaxy-spiral-arms"
 url: "https://aryana-haghjoo.github.io/galaxy-spiral-arms/"

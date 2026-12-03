@@ -4,6 +4,7 @@
 
 **Gas dynamics of galactic spiral arms, from shocks in a density wave to arms grown by the disk's own gravity**
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24798735.svg)](https://doi.org/10.5281/zenodo.24798735)
 [![PyPI](https://img.shields.io/pypi/v/spiralarms.svg)](https://pypi.org/project/spiralarms/)
 [![Demo](https://img.shields.io/badge/demo-live-ff5d73.svg)](https://aryana-haghjoo.github.io/galaxy-spiral-arms/)
 [![Tutorials](https://img.shields.io/badge/tutorials-notebooks-orange.svg)](https://github.com/aryana-haghjoo/galaxy-spiral-arms/tree/main/tutorials)
@@ -129,7 +130,7 @@ Or open `simulation/Spiral_Arms.ipynb` and Run All (about 30 s, since it loads t
 
 If you use this code, please cite the repository (GitHub's "Cite this repository" button gives BibTeX):
 
-> Haghjoo, A. 2026, *Spiral arms, live: gas dynamics of spiral arms in a 2D finite-volume simulation*, version 1.0.0, https://github.com/aryana-haghjoo/galaxy-spiral-arms
+> Haghjoo, A. 2026, *Spiral arms, live: gas dynamics of spiral arms in a 2D finite-volume simulation*, Zenodo, https://doi.org/10.5281/zenodo.24798735
 
 ## License
 
