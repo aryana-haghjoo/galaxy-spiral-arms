@@ -13,6 +13,7 @@ function Disk(opts) {
     N: 128, Lbox: 1.1, cs: 0.05, F: 0.05, pitch: 20, m: 2, Omega_p: 0.9, rc: 0.05,
     r_in: 0.15, r_out: 1.0, t_ramp: 3.0, courant: 0.4, limiter: true,
     Q: 1.0, soft: null, seed_amp: 0.02, seed: 3,
+    gravEvery: 0,        // 0: two gravity solves per step, exactly as the Python code. n >= 1: one solve every n steps, reused in between (faster)
   }, opts || {});
   if (o.mode === 'selfgrav') {
     // formation_sim defaults: no imposed spiral, inertial frame, warmer gas, disk 0.2 < r < 1.0
@@ -175,27 +176,30 @@ Disk.prototype.accel = function (vx, vy, t, ax, ay) {
 
 // gravity of the non-axisymmetric part of the disk (G = 1), zero-padded FFT convolution
 Disk.prototype.sgAccel = function (rho, gx, gy) {
-  const N = this.N, N2 = 2 * N, re = this.pad_re, im = this.pad_im, vol = this.vol;
-  re.fill(0); im.fill(0);
-  for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) re[i * N2 + j] = (rho[i * N + j] - this.sig0[i * N + j]) * vol;
-  this.fft.forward(re, im, N);            // only the first N rows are non-zero
-  const Gr = this.green_re, Gi = this.green_im;
-  for (let k = 0; k < N2 * N2; k++) {
-    const a = re[k], b = im[k];
-    re[k] = a * Gr[k] - b * Gi[k]; im[k] = a * Gi[k] + b * Gr[k];
+  const N = this.N, N2 = 2 * N, h = N, re = this.pad_re, im = this.pad_im, vol = this.vol;
+  for (let i = 0; i < N; i++) {
+    const o = i * N2, q = i * N;
+    for (let j = 0; j < N; j++) re[o + j] = (rho[q + j] - this.sig0[q + j]) * vol;
+    for (let j = N; j < N2; j++) re[o + j] = 0;
   }
-  this.fft.inverse(re, im, N);            // only the first N rows are needed
+  this.fft.forwardReal(re, im, N);
+  const Gr = this.green_re, Gi = this.green_im;
+  for (let i = 0; i < N2; i++) for (let k = 0; k <= h; k++) {
+    const p = i * N2 + k, a = re[p], b = im[p];
+    re[p] = a * Gr[p] - b * Gi[p]; im[p] = a * Gi[p] + b * Gr[p];
+  }
+  this.fft.inverseReal(re, im, N);
   const pot = this.pot;
   for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) pot[i * N + j] = re[i * N2 + j];
   gradient(pot, gx, gy, N, this.dx);
   for (let k = 0; k < N * N; k++) { gx[k] = -gx[k]; gy[k] = -gy[k]; }
 };
 
-Disk.prototype.accelFull = function (rho, vx, vy, t, ax, ay) {
+Disk.prototype.accelFull = function (rho, vx, vy, t, ax, ay, reuse) {
   this.accel(vx, vy, t, ax, ay);
   if (this.mode === 'selfgrav') {
     const w = this._w;
-    this.sgAccel(rho, w.gx, w.gy);
+    if (!reuse) this.sgAccel(rho, w.gx, w.gy);
     for (let k = 0; k < ax.length; k++) { ax[k] += w.gx[k]; ay[k] += w.gy[k]; }
   }
 };
@@ -219,7 +223,7 @@ Disk.prototype.step = function (dt_max) {
     slopeLimit(vx, w.udx, w.udy, N, dx);
     slopeLimit(vy, w.wdx, w.wdy, N, dx);
   }
-  this.accelFull(rho, vx, vy, this.t, w.ax, w.ay);
+  this.accelFull(rho, vx, vy, this.t, w.ax, w.ay, this.gravEvery > 0 && this.nstep % this.gravEvery !== 0);
   for (let k = 0; k < NN; k++) {
     const r = rho[k], u = vx[k], v = vy[k];
     w.rp[k] = r - 0.5 * dt * (u * w.rdx[k] + r * w.udx[k] + v * w.rdy[k] + r * w.wdy[k]);
@@ -235,7 +239,7 @@ Disk.prototype.step = function (dt_max) {
   applyFluxes(this.Momx, w.fMxX, w.fMxY, N, dx, dt);
   applyFluxes(this.Momy, w.fMyX, w.fMyY, N, dx, dt);
 
-  this.accelFull(w.rp, w.up, w.wp, this.t + 0.5 * dt, w.ax, w.ay);
+  this.accelFull(w.rp, w.up, w.wp, this.t + 0.5 * dt, w.ax, w.ay, this.gravEvery > 0);
   const vol = this.vol;
   for (let k = 0; k < NN; k++) {
     this.Momx[k] += dt * w.rp[k] * w.ax[k] * vol;
@@ -258,16 +262,22 @@ Disk.prototype.run = function (tEnd) { while (this.t < tEnd - 1e-12) this.step(t
 // |A_m| = |sum dSigma e^{-i m phi}| / sum Sigma_0 over r1 < r < r2  (formation_sim.mode_amps)
 Disk.prototype.modeAmps = function (r1, r2, mmax) {
   r1 = r1 || 0.3; r2 = r2 || 0.8; mmax = mmax || 10;
-  const NN = this.N * this.N, base = this.mode === 'selfgrav' ? this.sig0 : this.rho0;
-  const re = new Float64Array(mmax + 1), im = new Float64Array(mmax + 1);
-  let norm = 0;
-  for (let k = 0; k < NN; k++) {
-    const r = this.r[k]; if (r <= r1 || r >= r2) continue;
-    const d = this.Mass[k] / this.vol - base[k], ph = this.phi[k];
-    norm += base[k];
-    for (let m = 0; m <= mmax; m++) { re[m] += d * Math.cos(m * ph); im[m] -= d * Math.sin(m * ph); }
+  const key = r1 + ',' + r2 + ',' + mmax;
+  if (!this._ma || this._ma.key !== key) {          // cache the annulus cells and their cos/sin(m phi)
+    const cells = []; for (let k = 0; k < this.N * this.N; k++) if (this.r[k] > r1 && this.r[k] < r2) cells.push(k);
+    const nc = cells.length, cs = new Float64Array(nc * (mmax + 1)), sn = new Float64Array(nc * (mmax + 1));
+    cells.forEach((k, c) => { for (let m = 0; m <= mmax; m++) { cs[c * (mmax + 1) + m] = Math.cos(m * this.phi[k]); sn[c * (mmax + 1) + m] = Math.sin(m * this.phi[k]); } });
+    this._ma = { key, cells: Int32Array.from(cells), cs, sn };
   }
-  const out = new Float64Array(mmax + 1);
+  const { cells, cs, sn } = this._ma, base = this.mode === 'selfgrav' ? this.sig0 : this.rho0, M1 = mmax + 1;
+  const re = new Float64Array(M1), im = new Float64Array(M1);
+  let norm = 0;
+  for (let c = 0; c < cells.length; c++) {
+    const k = cells[c], d = this.Mass[k] / this.vol - base[k], o = c * M1;
+    norm += base[k];
+    for (let m = 0; m <= mmax; m++) { re[m] += d * cs[o + m]; im[m] -= d * sn[o + m]; }
+  }
+  const out = new Float64Array(M1);
   for (let m = 0; m <= mmax; m++) out[m] = Math.hypot(re[m], im[m]) / norm;
   return out;
 };
@@ -305,43 +315,50 @@ Disk.prototype.resonances = function () {
 };
 
 // ---- HW2 numerical routines (kh_sim.py), periodic in both directions --------------
+// Index tables replace np.roll: P[i] = i+1, M[i] = i-1 (wrapping), cached per grid size.
+const NB = {};
+function nb(N) {
+  if (!NB[N]) { const P = new Int32Array(N), M = new Int32Array(N); for (let i = 0; i < N; i++) { P[i] = (i + 1) % N; M[i] = (i - 1 + N) % N; } NB[N] = { P, M }; }
+  return NB[N];
+}
+
 function gradient(f, fdx, fdy, N, dx) {
-  const h = 1 / (2 * dx);
+  const h = 1 / (2 * dx), { P, M } = nb(N);
   for (let i = 0; i < N; i++) {
-    const ip = (i + 1) % N, im = (i - 1 + N) % N;
+    const oP = P[i] * N, oM = M[i] * N, o = i * N;
     for (let j = 0; j < N; j++) {
-      const jp = (j + 1) % N, jm = (j - 1 + N) % N, k = i * N + j;
-      fdx[k] = (f[ip * N + j] - f[im * N + j]) * h;
-      fdy[k] = (f[i * N + jp] - f[i * N + jm]) * h;
+      fdx[o + j] = (f[oP + j] - f[oM + j]) * h;
+      fdy[o + j] = (f[o + P[j]] - f[o + M[j]]) * h;
     }
   }
 }
 
+// minmod-like limiter, identical arithmetic to kh_sim.slope_limit
 function slopeLimit(f, fdx, fdy, N, dx) {
-  const e = g => g + (g === 0 ? 1e-8 : 0);
-  const clip = v => Math.max(0, Math.min(1, v));
+  const { P, M } = nb(N), idx = 1 / dx;
   for (let i = 0; i < N; i++) {
-    const ip = (i + 1) % N, im = (i - 1 + N) % N;
+    const oP = P[i] * N, oM = M[i] * N, o = i * N;
     for (let j = 0; j < N; j++) {
-      const jp = (j + 1) % N, jm = (j - 1 + N) % N, k = i * N + j, fk = f[k];
-      let gx = fdx[k];
-      gx = clip(((fk - f[im * N + j]) / dx) / e(gx)) * gx;
-      gx = clip((-(fk - f[ip * N + j]) / dx) / e(gx)) * gx;
-      let gy = fdy[k];
-      gy = clip(((fk - f[i * N + jm]) / dx) / e(gy)) * gy;
-      gy = clip((-(fk - f[i * N + jp]) / dx) / e(gy)) * gy;
-      fdx[k] = gx; fdy[k] = gy;
+      const k = o + j, fk = f[k];
+      let g = fdx[k], e, v;
+      e = g === 0 ? 1e-8 : g; v = ((fk - f[oM + j]) * idx) / e; g = (v < 0 ? 0 : v > 1 ? 1 : v) * g;
+      e = g === 0 ? 1e-8 : g; v = (-(fk - f[oP + j]) * idx) / e; g = (v < 0 ? 0 : v > 1 ? 1 : v) * g;
+      fdx[k] = g;
+      g = fdy[k];
+      e = g === 0 ? 1e-8 : g; v = ((fk - f[o + M[j]]) * idx) / e; g = (v < 0 ? 0 : v > 1 ? 1 : v) * g;
+      e = g === 0 ? 1e-8 : g; v = (-(fk - f[o + P[j]]) * idx) / e; g = (v < 0 ? 0 : v > 1 ? 1 : v) * g;
+      fdy[k] = g;
     }
   }
 }
 
 // XL = state on the +x side of the face (from cell i+1), XR = state on the -x side (from cell i)
 function toFaces(f, fdx, fdy, N, dx, XL, XR, YL, YR) {
-  const h = 0.5 * dx;
+  const h = 0.5 * dx, { P } = nb(N);
   for (let i = 0; i < N; i++) {
-    const ip = (i + 1) % N;
+    const oP = P[i] * N, o = i * N;
     for (let j = 0; j < N; j++) {
-      const jp = (j + 1) % N, k = i * N + j, kx = ip * N + j, ky = i * N + jp;
+      const k = o + j, kx = oP + j, ky = o + P[j];
       XL[k] = f[kx] - fdx[kx] * h;
       XR[k] = f[k] + fdx[k] * h;
       YL[k] = f[ky] - fdy[ky] * h;
@@ -362,12 +379,12 @@ function rusanov(rL, rR, uL, uR, wL, wR, cs, fM, fMu, fMw) {
 }
 
 function applyFluxes(F, fX, fY, N, dx, dt) {
-  const c = dt * dx;
+  const c = dt * dx, { M } = nb(N);
   for (let i = 0; i < N; i++) {
-    const im = (i - 1 + N) % N;
+    const oM = M[i] * N, o = i * N;
     for (let j = 0; j < N; j++) {
-      const jm = (j - 1 + N) % N, k = i * N + j;
-      F[k] -= c * (fX[k] - fX[im * N + j]) + c * (fY[k] - fY[i * N + jm]);
+      const k = o + j;
+      F[k] -= c * (fX[k] - fX[oM + j]) + c * (fY[k] - fY[o + M[j]]);
     }
   }
 }
@@ -410,6 +427,41 @@ FFT2.prototype.inverse = function (re, im, nRows) {
   const n = this.n; nRows = nRows || n;
   for (let j = 0; j < n; j++) this._1d(re, im, j, n, true);
   for (let i = 0; i < nRows; i++) this._1d(re, im, i * n, 1, true);
+};
+
+// Real-input 2D transform for the gravity solve. Input: rows [0, nRows) of re are real data (rest zero).
+// Two real rows are packed into one complex FFT, and only columns 0..n/2 are kept (the rest follow by
+// Hermitian symmetry), so this costs about half of forward() + inverse().
+FFT2.prototype.forwardReal = function (re, im, nRows) {
+  const n = this.n, h = n / 2, zr = this.zr || (this.zr = new Float64Array(n)), zi = this.zi || (this.zi = new Float64Array(n));
+  for (let a = 0; a < nRows; a += 2) {
+    const oa = a * n, ob = oa + n;
+    for (let j = 0; j < n; j++) { zr[j] = re[oa + j]; zi[j] = re[ob + j]; }
+    this._1d(zr, zi, 0, 1, false);
+    for (let k = 0; k <= h; k++) {
+      const nk = (n - k) % n, Zr = zr[k], Zi = zi[k], Nr = zr[nk], Ni = zi[nk];
+      re[oa + k] = 0.5 * (Zr + Nr); im[oa + k] = 0.5 * (Zi - Ni);
+      re[ob + k] = 0.5 * (Zi + Ni); im[ob + k] = -0.5 * (Zr - Nr);
+    }
+  }
+  for (let i = nRows; i < n; i++) for (let k = 0; k <= h; k++) { re[i * n + k] = 0; im[i * n + k] = 0; }
+  for (let k = 0; k <= h; k++) this._1d(re, im, k, n, false);
+};
+// Inverse of forwardReal: needs columns 0..n/2, returns real rows [0, nRows) in re.
+FFT2.prototype.inverseReal = function (re, im, nRows) {
+  const n = this.n, h = n / 2, zr = this.zr || (this.zr = new Float64Array(n)), zi = this.zi || (this.zi = new Float64Array(n));
+  for (let k = 0; k <= h; k++) this._1d(re, im, k, n, true);
+  for (let a = 0; a < nRows; a += 2) {
+    const oa = a * n, ob = oa + n;
+    for (let k = 0; k < n; k++) {
+      let ar, ai, br, bi;
+      if (k <= h) { ar = re[oa + k]; ai = im[oa + k]; br = re[ob + k]; bi = im[ob + k]; }
+      else { const q = n - k; ar = re[oa + q]; ai = -im[oa + q]; br = re[ob + q]; bi = -im[ob + q]; }
+      zr[k] = ar - bi; zi[k] = ai + br;          // Z = A + i B
+    }
+    this._1d(zr, zi, 0, 1, true);
+    for (let j = 0; j < n; j++) { re[oa + j] = zr[j]; re[ob + j] = zi[j]; }
+  }
 };
 
 function mulberry32(a) {

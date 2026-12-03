@@ -10,7 +10,7 @@
 <meta name="theme-color" content="#121839">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@300;500;700&family=Hanken+Grotesk:ital,wght@0,400;0,500;0,600;1,400&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@300;500;700&family=Instrument+Serif:ital@0;1&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=Hanken+Grotesk:wght@400;500;600&display=swap">
 <style>
 /* Night-sky plate. Two emission lines carry the color: H-alpha pink for dense, star-forming gas,
    [O III] teal for everything that is a guide rather than gas (potential, controls, parcels). */
@@ -23,7 +23,9 @@
   --halpha: #ff5d73;
   --oiii: #4fd8c8;
   --display: "Unbounded", "Avenir Next", system-ui, sans-serif;
-  --body: "Hanken Grotesk", "Avenir Next", system-ui, sans-serif;
+  --body: "Hanken Grotesk", "Avenir Next", system-ui, sans-serif;     /* controls and labels */
+  --serif: "Instrument Serif", "Iowan Old Style", Georgia, serif;     /* scenario names and headings */
+  --read: "Newsreader", "Iowan Old Style", Georgia, serif;            /* prose to read */
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
@@ -43,14 +45,15 @@ h1 b { font-weight: 700; display: block; }
 .lamp:not(.on) i { background: var(--rim); }
 @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(255,93,115,.55); } 100% { box-shadow: 0 0 0 12px rgba(255,93,115,0); } }
 @media (prefers-reduced-motion: reduce) { .lamp.on i { animation: none; } }
-.intro { max-width: 34em; color: var(--haze); font-size: 1.08rem; margin: 0; }
+.intro { max-width: 32em; color: var(--haze); font: 400 1.22rem/1.5 var(--read); margin: 0; }
 
 /* scenario switch: two choices, each with its own one-line description */
 .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 26px 0 30px; }
 .modes button { text-align: left; background: transparent; color: var(--moon); border: 1px solid var(--rim);
   border-radius: 14px; padding: 14px 18px; cursor: pointer; font: inherit; }
-.modes button strong { display: block; font: 500 1.02rem var(--display); letter-spacing: -0.01em; margin-bottom: 2px; }
-.modes button span { color: var(--haze); font-size: 0.92rem; }
+.modes button strong { display: block; font: 400 2rem/1.05 var(--serif); margin-bottom: 4px; }
+.modes button strong em { font-style: italic; color: var(--haze); font-size: 0.6em; margin-left: 8px; }
+.modes button span { color: var(--moon); font-size: 0.95rem; }
 .modes button[aria-selected="true"] { border-color: var(--halpha); background: var(--sky-raise); box-shadow: inset 4px 0 0 var(--halpha); }
 @media (max-width: 640px) { .modes { grid-template-columns: 1fr; } }
 
@@ -62,7 +65,7 @@ h1 b { font-weight: 700; display: block; }
 
 /* control deck */
 .deck { display: flex; flex-direction: column; gap: 20px; }
-.what { font-size: 1.02rem; margin: 0; }
+.what { font: italic 400 1.12rem/1.5 var(--read); color: #d6d9ee; margin: 0; }
 .runbar { display: flex; flex-wrap: wrap; gap: 10px; }
 .btn { font: 600 0.95rem var(--body); color: var(--moon); background: var(--sky-raise); border: 1px solid var(--rim);
        border-radius: 999px; padding: 8px 18px; cursor: pointer; }
@@ -98,8 +101,8 @@ input[type=range]::-moz-range-thumb { width: 12px; height: 12px; border-radius: 
 
 /* notes: plain prose, three short reads */
 .notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 28px 44px; margin-top: 64px; }
-.notes h2 { font: 500 1.12rem/1.25 var(--display); letter-spacing: -0.01em; margin: 0 0 8px; }
-.notes p { margin: 0; color: #c9cde6; max-width: 36em; }
+.notes h2 { font: 400 1.65rem/1.15 var(--serif); margin: 0 0 8px; }
+.notes p { margin: 0; color: #c9cde6; max-width: 36em; font: 400 1.06rem/1.6 var(--read); }
 footer { margin-top: 56px; color: var(--haze); font-size: 0.86rem; max-width: 62em; }
 footer p { margin: 0 0 6px; }
 [hidden] { display: none !important; }
@@ -114,9 +117,9 @@ footer p { margin: 0 0 6px; }
 
   <div class="modes" role="tablist" aria-label="Scenario">
     <button role="tab" id="tab-driven" aria-selected="true" aria-controls="ctl-driven">
-      <strong>Arms that shock the gas</strong><span>A rotating spiral potential drives the gas.</span></button>
+      <strong>Quasi-static<em>density wave</em></strong><span>Arms that shock the gas: a rotating spiral potential drives it.</span></button>
     <button role="tab" id="tab-selfgrav" aria-selected="false" aria-controls="ctl-selfgrav">
-      <strong>Arms from nothing</strong><span>A smooth disk and its own gravity, nothing else.</span></button>
+      <strong>Transient<em>self-gravity</em></strong><span>Arms from nothing: a smooth disk and its own gravity.</span></button>
   </div>
 
   <div class="stage">
@@ -164,7 +167,8 @@ footer p { margin: 0 0 6px; }
 
       <div class="toggles"><label class="toggle"><input type="checkbox" id="showFlow" checked> Gas parcels</label></div>
       <div class="knob"><label for="speed">Simulation speed</label><output id="speed-o"></output>
-        <input type="range" id="speed" min="2" max="40" step="1" value="24"></div>
+        <input type="range" id="speed" min="4" max="120" step="2" value="40">
+          <small>Higher runs more of the simulation between screen updates.</small></div>
 
       <div class="clock">
         <div><strong id="t-o"></strong><span id="t-l">million years</span></div>
@@ -176,9 +180,9 @@ footer p { margin: 0 0 6px; }
   <div class="notes">
     <div><h2>Why treat a galaxy as a fluid?</h2>
       <p>Interstellar gas collides with itself: its mean free path is tiny compared with an arm, so it has a pressure and can shock. Stars almost never collide, but averaged over billions of them a stellar disk still responds like a fluid on large scales, so the same picture of pressure, rotation and gravity carries over.</p></div>
-    <div><h2>Shocks in a driven spiral</h2>
+    <div><h2>Quasi-static arms shock the gas</h2>
       <p>Inside corotation the gas orbits faster than the pattern. It falls into the arm's potential trough, slows, piles up and shocks just upstream of the trough. That thin bright ridge is where stars form. Turn the arm strength down and the shock softens into a gentle wave.</p></div>
-    <div><h2>Arms out of noise</h2>
+    <div><h2>Transient arms grow out of noise</h2>
       <p>At Q = 1 a few arms (the swing amplifier predicts about 3.5) grow out of the noise over several hundred Myr to a billion years, wind up, fade and regrow. At Q = 1.5 or more the same noise just shears away. A lump clicked into a low-Q disk seeds a new arm.</p></div>
   </div>
 
@@ -204,6 +208,7 @@ function Disk(opts) {
     N: 128, Lbox: 1.1, cs: 0.05, F: 0.05, pitch: 20, m: 2, Omega_p: 0.9, rc: 0.05,
     r_in: 0.15, r_out: 1.0, t_ramp: 3.0, courant: 0.4, limiter: true,
     Q: 1.0, soft: null, seed_amp: 0.02, seed: 3,
+    gravEvery: 0,        // 0: two gravity solves per step, exactly as the Python code. n >= 1: one solve every n steps, reused in between (faster)
   }, opts || {});
   if (o.mode === 'selfgrav') {
     // formation_sim defaults: no imposed spiral, inertial frame, warmer gas, disk 0.2 < r < 1.0
@@ -366,27 +371,30 @@ Disk.prototype.accel = function (vx, vy, t, ax, ay) {
 
 // gravity of the non-axisymmetric part of the disk (G = 1), zero-padded FFT convolution
 Disk.prototype.sgAccel = function (rho, gx, gy) {
-  const N = this.N, N2 = 2 * N, re = this.pad_re, im = this.pad_im, vol = this.vol;
-  re.fill(0); im.fill(0);
-  for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) re[i * N2 + j] = (rho[i * N + j] - this.sig0[i * N + j]) * vol;
-  this.fft.forward(re, im, N);            // only the first N rows are non-zero
-  const Gr = this.green_re, Gi = this.green_im;
-  for (let k = 0; k < N2 * N2; k++) {
-    const a = re[k], b = im[k];
-    re[k] = a * Gr[k] - b * Gi[k]; im[k] = a * Gi[k] + b * Gr[k];
+  const N = this.N, N2 = 2 * N, h = N, re = this.pad_re, im = this.pad_im, vol = this.vol;
+  for (let i = 0; i < N; i++) {
+    const o = i * N2, q = i * N;
+    for (let j = 0; j < N; j++) re[o + j] = (rho[q + j] - this.sig0[q + j]) * vol;
+    for (let j = N; j < N2; j++) re[o + j] = 0;
   }
-  this.fft.inverse(re, im, N);            // only the first N rows are needed
+  this.fft.forwardReal(re, im, N);
+  const Gr = this.green_re, Gi = this.green_im;
+  for (let i = 0; i < N2; i++) for (let k = 0; k <= h; k++) {
+    const p = i * N2 + k, a = re[p], b = im[p];
+    re[p] = a * Gr[p] - b * Gi[p]; im[p] = a * Gi[p] + b * Gr[p];
+  }
+  this.fft.inverseReal(re, im, N);
   const pot = this.pot;
   for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) pot[i * N + j] = re[i * N2 + j];
   gradient(pot, gx, gy, N, this.dx);
   for (let k = 0; k < N * N; k++) { gx[k] = -gx[k]; gy[k] = -gy[k]; }
 };
 
-Disk.prototype.accelFull = function (rho, vx, vy, t, ax, ay) {
+Disk.prototype.accelFull = function (rho, vx, vy, t, ax, ay, reuse) {
   this.accel(vx, vy, t, ax, ay);
   if (this.mode === 'selfgrav') {
     const w = this._w;
-    this.sgAccel(rho, w.gx, w.gy);
+    if (!reuse) this.sgAccel(rho, w.gx, w.gy);
     for (let k = 0; k < ax.length; k++) { ax[k] += w.gx[k]; ay[k] += w.gy[k]; }
   }
 };
@@ -410,7 +418,7 @@ Disk.prototype.step = function (dt_max) {
     slopeLimit(vx, w.udx, w.udy, N, dx);
     slopeLimit(vy, w.wdx, w.wdy, N, dx);
   }
-  this.accelFull(rho, vx, vy, this.t, w.ax, w.ay);
+  this.accelFull(rho, vx, vy, this.t, w.ax, w.ay, this.gravEvery > 0 && this.nstep % this.gravEvery !== 0);
   for (let k = 0; k < NN; k++) {
     const r = rho[k], u = vx[k], v = vy[k];
     w.rp[k] = r - 0.5 * dt * (u * w.rdx[k] + r * w.udx[k] + v * w.rdy[k] + r * w.wdy[k]);
@@ -426,7 +434,7 @@ Disk.prototype.step = function (dt_max) {
   applyFluxes(this.Momx, w.fMxX, w.fMxY, N, dx, dt);
   applyFluxes(this.Momy, w.fMyX, w.fMyY, N, dx, dt);
 
-  this.accelFull(w.rp, w.up, w.wp, this.t + 0.5 * dt, w.ax, w.ay);
+  this.accelFull(w.rp, w.up, w.wp, this.t + 0.5 * dt, w.ax, w.ay, this.gravEvery > 0);
   const vol = this.vol;
   for (let k = 0; k < NN; k++) {
     this.Momx[k] += dt * w.rp[k] * w.ax[k] * vol;
@@ -449,16 +457,22 @@ Disk.prototype.run = function (tEnd) { while (this.t < tEnd - 1e-12) this.step(t
 // |A_m| = |sum dSigma e^{-i m phi}| / sum Sigma_0 over r1 < r < r2  (formation_sim.mode_amps)
 Disk.prototype.modeAmps = function (r1, r2, mmax) {
   r1 = r1 || 0.3; r2 = r2 || 0.8; mmax = mmax || 10;
-  const NN = this.N * this.N, base = this.mode === 'selfgrav' ? this.sig0 : this.rho0;
-  const re = new Float64Array(mmax + 1), im = new Float64Array(mmax + 1);
-  let norm = 0;
-  for (let k = 0; k < NN; k++) {
-    const r = this.r[k]; if (r <= r1 || r >= r2) continue;
-    const d = this.Mass[k] / this.vol - base[k], ph = this.phi[k];
-    norm += base[k];
-    for (let m = 0; m <= mmax; m++) { re[m] += d * Math.cos(m * ph); im[m] -= d * Math.sin(m * ph); }
+  const key = r1 + ',' + r2 + ',' + mmax;
+  if (!this._ma || this._ma.key !== key) {          // cache the annulus cells and their cos/sin(m phi)
+    const cells = []; for (let k = 0; k < this.N * this.N; k++) if (this.r[k] > r1 && this.r[k] < r2) cells.push(k);
+    const nc = cells.length, cs = new Float64Array(nc * (mmax + 1)), sn = new Float64Array(nc * (mmax + 1));
+    cells.forEach((k, c) => { for (let m = 0; m <= mmax; m++) { cs[c * (mmax + 1) + m] = Math.cos(m * this.phi[k]); sn[c * (mmax + 1) + m] = Math.sin(m * this.phi[k]); } });
+    this._ma = { key, cells: Int32Array.from(cells), cs, sn };
   }
-  const out = new Float64Array(mmax + 1);
+  const { cells, cs, sn } = this._ma, base = this.mode === 'selfgrav' ? this.sig0 : this.rho0, M1 = mmax + 1;
+  const re = new Float64Array(M1), im = new Float64Array(M1);
+  let norm = 0;
+  for (let c = 0; c < cells.length; c++) {
+    const k = cells[c], d = this.Mass[k] / this.vol - base[k], o = c * M1;
+    norm += base[k];
+    for (let m = 0; m <= mmax; m++) { re[m] += d * cs[o + m]; im[m] -= d * sn[o + m]; }
+  }
+  const out = new Float64Array(M1);
   for (let m = 0; m <= mmax; m++) out[m] = Math.hypot(re[m], im[m]) / norm;
   return out;
 };
@@ -496,43 +510,50 @@ Disk.prototype.resonances = function () {
 };
 
 // ---- HW2 numerical routines (kh_sim.py), periodic in both directions --------------
+// Index tables replace np.roll: P[i] = i+1, M[i] = i-1 (wrapping), cached per grid size.
+const NB = {};
+function nb(N) {
+  if (!NB[N]) { const P = new Int32Array(N), M = new Int32Array(N); for (let i = 0; i < N; i++) { P[i] = (i + 1) % N; M[i] = (i - 1 + N) % N; } NB[N] = { P, M }; }
+  return NB[N];
+}
+
 function gradient(f, fdx, fdy, N, dx) {
-  const h = 1 / (2 * dx);
+  const h = 1 / (2 * dx), { P, M } = nb(N);
   for (let i = 0; i < N; i++) {
-    const ip = (i + 1) % N, im = (i - 1 + N) % N;
+    const oP = P[i] * N, oM = M[i] * N, o = i * N;
     for (let j = 0; j < N; j++) {
-      const jp = (j + 1) % N, jm = (j - 1 + N) % N, k = i * N + j;
-      fdx[k] = (f[ip * N + j] - f[im * N + j]) * h;
-      fdy[k] = (f[i * N + jp] - f[i * N + jm]) * h;
+      fdx[o + j] = (f[oP + j] - f[oM + j]) * h;
+      fdy[o + j] = (f[o + P[j]] - f[o + M[j]]) * h;
     }
   }
 }
 
+// minmod-like limiter, identical arithmetic to kh_sim.slope_limit
 function slopeLimit(f, fdx, fdy, N, dx) {
-  const e = g => g + (g === 0 ? 1e-8 : 0);
-  const clip = v => Math.max(0, Math.min(1, v));
+  const { P, M } = nb(N), idx = 1 / dx;
   for (let i = 0; i < N; i++) {
-    const ip = (i + 1) % N, im = (i - 1 + N) % N;
+    const oP = P[i] * N, oM = M[i] * N, o = i * N;
     for (let j = 0; j < N; j++) {
-      const jp = (j + 1) % N, jm = (j - 1 + N) % N, k = i * N + j, fk = f[k];
-      let gx = fdx[k];
-      gx = clip(((fk - f[im * N + j]) / dx) / e(gx)) * gx;
-      gx = clip((-(fk - f[ip * N + j]) / dx) / e(gx)) * gx;
-      let gy = fdy[k];
-      gy = clip(((fk - f[i * N + jm]) / dx) / e(gy)) * gy;
-      gy = clip((-(fk - f[i * N + jp]) / dx) / e(gy)) * gy;
-      fdx[k] = gx; fdy[k] = gy;
+      const k = o + j, fk = f[k];
+      let g = fdx[k], e, v;
+      e = g === 0 ? 1e-8 : g; v = ((fk - f[oM + j]) * idx) / e; g = (v < 0 ? 0 : v > 1 ? 1 : v) * g;
+      e = g === 0 ? 1e-8 : g; v = (-(fk - f[oP + j]) * idx) / e; g = (v < 0 ? 0 : v > 1 ? 1 : v) * g;
+      fdx[k] = g;
+      g = fdy[k];
+      e = g === 0 ? 1e-8 : g; v = ((fk - f[o + M[j]]) * idx) / e; g = (v < 0 ? 0 : v > 1 ? 1 : v) * g;
+      e = g === 0 ? 1e-8 : g; v = (-(fk - f[o + P[j]]) * idx) / e; g = (v < 0 ? 0 : v > 1 ? 1 : v) * g;
+      fdy[k] = g;
     }
   }
 }
 
 // XL = state on the +x side of the face (from cell i+1), XR = state on the -x side (from cell i)
 function toFaces(f, fdx, fdy, N, dx, XL, XR, YL, YR) {
-  const h = 0.5 * dx;
+  const h = 0.5 * dx, { P } = nb(N);
   for (let i = 0; i < N; i++) {
-    const ip = (i + 1) % N;
+    const oP = P[i] * N, o = i * N;
     for (let j = 0; j < N; j++) {
-      const jp = (j + 1) % N, k = i * N + j, kx = ip * N + j, ky = i * N + jp;
+      const k = o + j, kx = oP + j, ky = o + P[j];
       XL[k] = f[kx] - fdx[kx] * h;
       XR[k] = f[k] + fdx[k] * h;
       YL[k] = f[ky] - fdy[ky] * h;
@@ -553,12 +574,12 @@ function rusanov(rL, rR, uL, uR, wL, wR, cs, fM, fMu, fMw) {
 }
 
 function applyFluxes(F, fX, fY, N, dx, dt) {
-  const c = dt * dx;
+  const c = dt * dx, { M } = nb(N);
   for (let i = 0; i < N; i++) {
-    const im = (i - 1 + N) % N;
+    const oM = M[i] * N, o = i * N;
     for (let j = 0; j < N; j++) {
-      const jm = (j - 1 + N) % N, k = i * N + j;
-      F[k] -= c * (fX[k] - fX[im * N + j]) + c * (fY[k] - fY[i * N + jm]);
+      const k = o + j;
+      F[k] -= c * (fX[k] - fX[oM + j]) + c * (fY[k] - fY[o + M[j]]);
     }
   }
 }
@@ -603,6 +624,41 @@ FFT2.prototype.inverse = function (re, im, nRows) {
   for (let i = 0; i < nRows; i++) this._1d(re, im, i * n, 1, true);
 };
 
+// Real-input 2D transform for the gravity solve. Input: rows [0, nRows) of re are real data (rest zero).
+// Two real rows are packed into one complex FFT, and only columns 0..n/2 are kept (the rest follow by
+// Hermitian symmetry), so this costs about half of forward() + inverse().
+FFT2.prototype.forwardReal = function (re, im, nRows) {
+  const n = this.n, h = n / 2, zr = this.zr || (this.zr = new Float64Array(n)), zi = this.zi || (this.zi = new Float64Array(n));
+  for (let a = 0; a < nRows; a += 2) {
+    const oa = a * n, ob = oa + n;
+    for (let j = 0; j < n; j++) { zr[j] = re[oa + j]; zi[j] = re[ob + j]; }
+    this._1d(zr, zi, 0, 1, false);
+    for (let k = 0; k <= h; k++) {
+      const nk = (n - k) % n, Zr = zr[k], Zi = zi[k], Nr = zr[nk], Ni = zi[nk];
+      re[oa + k] = 0.5 * (Zr + Nr); im[oa + k] = 0.5 * (Zi - Ni);
+      re[ob + k] = 0.5 * (Zi + Ni); im[ob + k] = -0.5 * (Zr - Nr);
+    }
+  }
+  for (let i = nRows; i < n; i++) for (let k = 0; k <= h; k++) { re[i * n + k] = 0; im[i * n + k] = 0; }
+  for (let k = 0; k <= h; k++) this._1d(re, im, k, n, false);
+};
+// Inverse of forwardReal: needs columns 0..n/2, returns real rows [0, nRows) in re.
+FFT2.prototype.inverseReal = function (re, im, nRows) {
+  const n = this.n, h = n / 2, zr = this.zr || (this.zr = new Float64Array(n)), zi = this.zi || (this.zi = new Float64Array(n));
+  for (let k = 0; k <= h; k++) this._1d(re, im, k, n, true);
+  for (let a = 0; a < nRows; a += 2) {
+    const oa = a * n, ob = oa + n;
+    for (let k = 0; k < n; k++) {
+      let ar, ai, br, bi;
+      if (k <= h) { ar = re[oa + k]; ai = im[oa + k]; br = re[ob + k]; bi = im[ob + k]; }
+      else { const q = n - k; ar = re[oa + q]; ai = -im[oa + q]; br = re[ob + q]; bi = -im[ob + q]; }
+      zr[k] = ar - bi; zi[k] = ai + br;          // Z = A + i B
+    }
+    this._1d(zr, zi, 0, 1, true);
+    for (let j = 0; j < n; j++) { re[oa + j] = zr[j]; re[ob + j] = zi[j]; }
+  }
+};
+
 function mulberry32(a) {
   return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 }
@@ -640,7 +696,7 @@ const rho = new Float64Array(N * N);
 
 function params() {
   if (mode === 'driven') return { mode, N, cs: +$('cs').value, F: +$('F').value, pitch: +$('pitch').value, Omega_p: +$('Op').value, m: nArms };
-  return { mode, N, Q: +$('Q').value, seed };
+  return { mode, N, Q: +$('Q').value, seed, gravEvery: 3 };   // gravity every 3rd step: same arm growth, ~2x faster
 }
 function restart() { disk = new Disk(params()); spawnTracers(); updateStatic(); draw(); }
 
@@ -774,7 +830,7 @@ function updateReadout() {
   } else {
     const A = disk.modeAmps(0.3, 0.8, 8); let best = 1; for (let m = 1; m <= 8; m++) if (A[m] > A[best]) best = m;
     $('stat-o').textContent = A[best] > 0.02 ? `${best} arms` : 'smooth';
-    $('stat-l').textContent = A[best] > 0.02 ? `strongest pattern, ${(100 * A[best]).toFixed(1)}% of the disk` : `no pattern above 2% yet (largest ${(100 * A[best]).toFixed(1)}%)`;
+    $('stat-l').textContent = A[best] > 0.02 ? `strongest pattern, ${(100 * A[best]).toFixed(1)}% of the disk` : `no pattern above 2% right now (largest ${(100 * A[best]).toFixed(1)}%)`;
     drawBars(A);
   }
 }
@@ -785,7 +841,6 @@ function updateStatic() {
   $('pitch-o').textContent = `${$('pitch').value}°`;
   $('Op-o').textContent = `${(+$('Op').value * 22).toFixed(0)} km/s/kpc`;
   $('Q-o').textContent = (+$('Q').value).toFixed(2);
-  $('speed-o').textContent = `${$('speed').value} ms per frame`;
   if (mode === 'selfgrav') {
     $('mpred').textContent = `about ${disk.mPredicted().toFixed(1)} arms`;
     let s = 0, c = 0; for (let k = 0; k < N * N; k++) if (disk.wsponge[k] < 1 && disk.r[k] > 0.4 && disk.r[k] < 0.7) { s += disk.sig0[k]; c++; }
@@ -797,13 +852,17 @@ function updateStatic() {
 }
 
 // ---- loop ----------------------------------------------------------------------------
-function frame() {
+let rate = { t: 0, wall: 0, last: 0 };
+function frame(now) {
   if (running && disk) {
     const budget = +$('speed').value, t0 = performance.now(), tStart = disk.t;
     do { disk.step(); } while (performance.now() - t0 < budget);
     if ($('showFlow').checked) moveTracers(disk.t - tStart);
     draw();
-  }
+    if (rate.last) { rate.t += disk.t - tStart; rate.wall += (now - rate.last) / 1000; }
+    if (rate.wall > 1) { $('speed-o').textContent = `${Math.round(rate.t * TU / rate.wall)} Myr per second`; rate.t = rate.wall = 0; }
+    rate.last = now;
+  } else rate.last = 0;
   requestAnimationFrame(frame);
 }
 
@@ -816,7 +875,7 @@ function setMode(m) {
   mode = m;
   for (const [id, mm] of [['tab-driven', 'driven'], ['tab-selfgrav', 'selfgrav']]) $(id).setAttribute('aria-selected', String(mm === m));
   $('ctl-driven').hidden = m !== 'driven'; $('ctl-selfgrav').hidden = m !== 'selfgrav'; $('reseed').hidden = m !== 'selfgrav';
-  $('speed').value = m === 'driven' ? 12 : 24;
+  $('speed').value = m === 'driven' ? 16 : 90;
   restart();
 }
 $('tab-driven').onclick = () => setMode('driven');
@@ -826,7 +885,7 @@ $('restart').onclick = restart;
 $('reseed').onclick = () => { seed = (seed * 7 + 11) % 1000; restart(); };
 let pend = null;
 for (const id of ['cs', 'F', 'pitch', 'Op', 'Q']) $(id).addEventListener('input', () => { updateStatic(); clearTimeout(pend); pend = setTimeout(restart, 150); });
-$('speed').addEventListener('input', updateStatic);
+
 for (const id of ['showPot', 'showRes', 'showFlow']) $(id).addEventListener('change', draw);
 $('mseg').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;

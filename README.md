@@ -2,24 +2,30 @@
 
 Gas in a disk galaxy, simulated with a 2D finite-volume code. Two questions:
 
-1. **What does a spiral arm do to the gas?** A rotating spiral potential drives the gas through the arms, where it piles up into thin shocks.
-2. **Where do arms come from?** A self-gravitating gas disk with Toomre Q ≈ 1 grows arms out of 2% noise on its own. At Q ≥ 1.5 it stays smooth.
+1. **Quasi-static arms: what does a spiral arm do to the gas?** A rotating spiral potential (a density wave) drives the gas through the arms, where it piles up into thin shocks.
+2. **Transient arms: where do arms come from?** A self-gravitating gas disk with Toomre Q ≈ 1 grows arms out of 2% noise on its own; they wind up, fade and regrow. At Q ≥ 1.5 the disk stays smooth.
 
 **Live demo:** https://aryana-haghjoo.github.io/galaxy-spiral-arms/
 
 The page runs the same solver in your browser. Move the sliders (sound speed, arm strength, pitch angle, pattern speed, Toomre Q), click the disk to drop in a lump of gas, and watch the gas parcels stream through the arms.
 
-<p align="center">
-  <img src="simulation/spiral_movie.gif" width="45%" alt="Gas shocking in a driven two-armed spiral">
-  <img src="simulation/movie_formation_hero.gif" width="45%" alt="Arms growing in a self-gravitating disk at Q = 1">
-</p>
+<table>
+  <tr>
+    <td align="center"><img src="simulation/movie_readme_driven.gif" width="100%" alt="Gas shocking in a driven two-armed spiral"></td>
+    <td align="center"><img src="simulation/movie_readme_formation.gif" width="100%" alt="Arms growing in a self-gravitating disk at Q = 1"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Quasi-static:</b> gas in a two-armed spiral potential, seen from the frame rotating with the pattern</td>
+    <td align="center"><b>Transient:</b> a self-gravitating disk at Q = 1 growing arms from noise</td>
+  </tr>
+</table>
 
 ## What you can do on the page
 
-- **Arms that shock the gas.** A fixed two-, three- or four-armed spiral potential, viewed in the frame rotating with the pattern, so the arms stand still and the gas streams through them. The dashed blue curves mark the bottom of the potential, and the dotted circles mark the inner Lindblad resonance and corotation. Colder gas or a stronger arm gives a sharper shock.
-- **Arms from nothing.** No imposed spiral. The disk is set up at a chosen Toomre Q and seeded with random noise in m = 1–12. The bar chart shows how strong each arm number m is, next to the swing-amplifier prediction.
+- **Quasi-static (arms that shock the gas).** A fixed two-, three- or four-armed spiral potential, viewed in the frame rotating with the pattern, so the arms stand still and the gas streams through them. The dashed blue curves mark the bottom of the potential, and the dotted circles mark the inner Lindblad resonance and corotation. Colder gas or a stronger arm gives a sharper shock.
+- **Transient (arms from nothing).** No imposed spiral. The disk is set up at a chosen Toomre Q and seeded with random noise in m = 1–12. The bar chart shows how strong each arm number m is, next to the swing-amplifier prediction.
 
-The browser version runs on a 128 × 128 grid. The Python runs in `simulation/` use 256² (and 512² for the resolution test).
+The browser version runs on a 128 × 128 grid. The Python runs in `simulation/` use 256² (and 512² for the resolution test). To keep the transient mode fast, the browser updates the disk's own gravity every third time step; the arms grow the same way (amplitude within about 2%).
 
 ## The physics in one paragraph
 
@@ -50,6 +56,7 @@ python experiments.py                 # driven runs -> results_spiral.pkl.gz (~3
 python figures.py                     # all fig_*.png from the saved results
 python formation_experiments.py 1.0   # self-gravity run at Q = 1 (~4 min); also 1.5 and 2.5
 python movies.py formation            # formation movies
+python readme_movies.py               # the two movies at the top of this README
 ```
 
 Or open `simulation/Spiral_Arms.ipynb` and Run All (about 30 s, since it loads the saved results).

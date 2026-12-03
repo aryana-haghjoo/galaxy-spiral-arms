@@ -17,6 +17,7 @@
 | `formation_experiments.py` | Q-sweep runs (Q = 1, 1.5, 2.5; ~4 min each at N = 256) → `formation_Q*.pkl.gz` (not tracked) |
 | `cs_movie_runs.py` | Re-runs the sound-speed scan with movie frames → `cs_frames_*.pkl.gz` (not tracked) |
 | `movies.py` | Makes `movie_formation_Q.gif`, `movie_formation_hero.gif` and `movie_cs.gif` |
+| `readme_movies.py` | Makes the two matching movies shown in the top-level README |
 | `fig_dispersion.py`, `fig_growth_formation.py` | Dispersion relation vs. Q, and spiral growth vs. time in the formation runs |
 | `eqs/eqs.py` | Renders the equations used in the slides |
 | `report/` | Project report: `main.tex` (LaTeX source, uses the `fig_*.png` here) and the compiled PDF. Covers the driven-arm runs |
