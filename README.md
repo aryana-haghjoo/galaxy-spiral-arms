@@ -7,8 +7,13 @@
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24798735.svg)](https://doi.org/10.5281/zenodo.24798735)
 [![PyPI](https://img.shields.io/pypi/v/spiralarms.svg)](https://pypi.org/project/spiralarms/)
 [![Demo](https://img.shields.io/badge/demo-live-ff5d73.svg)](https://aryana-haghjoo.github.io/galaxy-spiral-arms/)
-[![Tutorials](https://img.shields.io/badge/tutorials-notebooks-orange.svg)](https://github.com/aryana-haghjoo/galaxy-spiral-arms/tree/main/tutorials)
 [![Python](https://img.shields.io/badge/python-3.9%2B-blue.svg)](https://www.python.org/)
+[![Release](https://img.shields.io/github/v/release/aryana-haghjoo/galaxy-spiral-arms)](https://github.com/aryana-haghjoo/galaxy-spiral-arms/releases)
+[![Downloads](https://static.pepy.tech/badge/spiralarms)](https://pepy.tech/project/spiralarms)
+[![NumPy](https://img.shields.io/badge/NumPy-only%20dependency-013243.svg?logo=numpy&logoColor=white)](https://numpy.org/)
+[![JavaScript](https://img.shields.io/badge/JavaScript-in--browser%20solver-f7df1e.svg?logo=javascript&logoColor=black)](https://github.com/aryana-haghjoo/galaxy-spiral-arms/blob/main/web/solver.js)
+[![Jupyter](https://img.shields.io/badge/Jupyter-tutorials-f37626.svg?logo=jupyter&logoColor=white)](https://github.com/aryana-haghjoo/galaxy-spiral-arms/tree/main/tutorials)
+[![Last commit](https://img.shields.io/github/last-commit/aryana-haghjoo/galaxy-spiral-arms)](https://github.com/aryana-haghjoo/galaxy-spiral-arms/commits/main)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://github.com/aryana-haghjoo/galaxy-spiral-arms/blob/main/LICENSE)
 
 </div>
