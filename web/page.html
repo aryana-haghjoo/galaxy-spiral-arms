@@ -1,151 +1,183 @@
 <title>Spiral Arms, Live</title>
 <meta name="description" content="A galactic gas disk solved in your browser with a finite-volume code: watch spiral arms shock the gas, or grow out of noise in a self-gravitating disk.">
+<meta name="theme-color" content="#121839">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,700&family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@300;500;700&family=Hanken+Grotesk:ital,wght@0,400;0,500;0,600;1,400&display=swap">
 <style>
+/* Night-sky plate. Two emission lines carry the color: H-alpha pink for dense, star-forming gas,
+   [O III] teal for everything that is a guide rather than gas (potential, controls, parcels). */
 :root {
-  --paper: #f8f7f3; --ink: #1d1c1a; --muted: #7d7a72; --rule: #dedbd2; --panel: #ffffff;
-  --accent: #c8553d; --cool: #3a8fb7; --sky: #16192e;
-  --font-display: "Source Serif 4", "DejaVu Serif", Georgia, serif;
-  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, "DejaVu Sans Mono", monospace;
+  --sky: #121839;        /* page */
+  --sky-raise: #1b2350;  /* controls */
+  --rim: #2c3670;        /* lines, tracks */
+  --moon: #e8eaf6;       /* text */
+  --haze: #9aa2cc;       /* secondary text */
+  --halpha: #ff5d73;
+  --oiii: #4fd8c8;
+  --display: "Unbounded", "Avenir Next", system-ui, sans-serif;
+  --body: "Hanken Grotesk", "Avenir Next", system-ui, sans-serif;
+  color-scheme: dark;
 }
-@media (prefers-color-scheme: dark) {
-  :root { --paper: #1b1a18; --ink: #ece9e1; --muted: #9c988e; --rule: #34322d; --panel: #22211e;
-          --accent: #ee8a6a; --cool: #6bb9dc; color-scheme: dark; }
-}
-html, body { background: var(--paper); color: var(--ink); }
-body { font-family: var(--font-body); font-size: 15px; line-height: 1.5; margin: 0;
-       padding: 28px max(16px, env(safe-area-inset-left, 0px)) 40px; }
-.plate { max-width: 1060px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px; }
-header h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(2rem, 5vw, 3.1rem);
-            line-height: 1.05; margin: 0; letter-spacing: -0.01em; }
-header p { font-family: var(--font-display); font-size: 1.15rem; color: var(--muted); margin: 6px 0 0; max-width: 46em; }
-hr { border: 0; border-top: 1px solid var(--rule); margin: 0; width: 100%; }
+* { box-sizing: border-box; }
+html, body { background: var(--sky); color: var(--moon); }
+body { margin: 0; font: 400 16px/1.55 var(--body); -webkit-font-smoothing: antialiased;
+       padding: 0 max(20px, env(safe-area-inset-left, 0px)) 56px; }
+a { color: var(--oiii); text-underline-offset: 3px; }
+.wrap { max-width: 1180px; margin: 0 auto; }
 
-.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--rule); }
-.tabs button { font: 600 0.95rem var(--font-body); color: var(--muted); background: none; border: 0;
-               border-bottom: 2px solid transparent; padding: 8px 14px; cursor: pointer; margin-bottom: -1px; }
-.tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
-.tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* masthead: the title is set wide and light, with a status lamp that shows the run state */
+.mast { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 18px 40px; padding: 44px 0 22px; }
+h1 { font: 300 clamp(2.3rem, 6.4vw, 4.6rem)/0.98 var(--display); letter-spacing: -0.03em; margin: 0; }
+h1 b { font-weight: 700; display: block; }
+.lamp { display: inline-flex; align-items: center; gap: 10px; font: 500 0.95rem var(--body); color: var(--haze); }
+.lamp i { width: 11px; height: 11px; border-radius: 50%; background: var(--halpha); }
+.lamp.on i { animation: pulse 1.8s ease-out infinite; }
+.lamp:not(.on) i { background: var(--rim); }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(255,93,115,.55); } 100% { box-shadow: 0 0 0 12px rgba(255,93,115,0); } }
+@media (prefers-reduced-motion: reduce) { .lamp.on i { animation: none; } }
+.intro { max-width: 34em; color: var(--haze); font-size: 1.08rem; margin: 0; }
 
-.stage { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(280px, 1fr); gap: 26px; align-items: start; }
-@media (max-width: 800px) { .stage { grid-template-columns: 1fr; } }
-figure { margin: 0; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-#view { width: 100%; aspect-ratio: 1 / 1; display: block; border-radius: 6px; background: var(--sky);
-        cursor: crosshair; touch-action: none; }
-figcaption { font-size: 0.82rem; color: var(--muted); }
+/* scenario switch: two choices, each with its own one-line description */
+.modes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 26px 0 30px; }
+.modes button { text-align: left; background: transparent; color: var(--moon); border: 1px solid var(--rim);
+  border-radius: 14px; padding: 14px 18px; cursor: pointer; font: inherit; }
+.modes button strong { display: block; font: 500 1.02rem var(--display); letter-spacing: -0.01em; margin-bottom: 2px; }
+.modes button span { color: var(--haze); font-size: 0.92rem; }
+.modes button[aria-selected="true"] { border-color: var(--halpha); background: var(--sky-raise); box-shadow: inset 4px 0 0 var(--halpha); }
+@media (max-width: 640px) { .modes { grid-template-columns: 1fr; } }
 
-.panel { display: flex; flex-direction: column; gap: 16px; }
-.lede { font-family: var(--font-display); font-size: 1.05rem; margin: 0; }
-.ctrl { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: baseline; }
-.ctrl label { font-weight: 600; font-size: 0.9rem; }
-.ctrl output { font-family: var(--font-mono); font-size: 0.85rem; color: var(--muted); font-variant-numeric: tabular-nums; }
-.ctrl input[type=range] { grid-column: 1 / -1; width: 100%; accent-color: var(--accent); margin: 2px 0 0; }
-.ctrl .hint { grid-column: 1 / -1; font-size: 0.78rem; color: var(--muted); }
-.seg { display: inline-flex; border: 1px solid var(--rule); border-radius: 6px; overflow: hidden; }
-.seg button { font: 500 0.85rem var(--font-mono); background: var(--panel); color: var(--ink); border: 0; padding: 4px 12px; cursor: pointer; }
-.seg button + button { border-left: 1px solid var(--rule); }
-.seg button[aria-pressed="true"] { background: var(--accent); color: #fff; }
-.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.btn { font: 600 0.88rem var(--font-body); background: var(--panel); color: var(--ink); border: 1px solid var(--rule);
-       border-radius: 6px; padding: 6px 14px; cursor: pointer; }
-.btn.primary { background: var(--ink); color: var(--paper); border-color: var(--ink); }
-.btn:focus-visible, .seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.check { display: flex; gap: 8px; align-items: center; font-size: 0.88rem; }
-.check input { accent-color: var(--accent); }
-.readout { display: grid; grid-template-columns: auto 1fr; gap: 2px 14px; font-size: 0.9rem;
-           border-top: 1px solid var(--rule); padding-top: 12px; }
-.readout dt { color: var(--muted); }
-.readout dd { margin: 0; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
-#bars { width: 100%; height: 120px; display: block; }
-.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px 30px; }
-.notes h2 { font-family: var(--font-display); font-size: 1.2rem; margin: 0 0 4px; }
-.notes p { margin: 0; color: var(--ink); }
-footer { font-size: 0.82rem; color: var(--muted); }
-footer a, .notes a { color: inherit; }
+.stage { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(290px, 1fr); gap: 40px; align-items: start; }
+@media (max-width: 880px) { .stage { grid-template-columns: 1fr; } }
+.plate { margin: 0; }
+#view { width: 100%; aspect-ratio: 1 / 1; display: block; cursor: crosshair; touch-action: none; }
+.plate figcaption { color: var(--haze); font-size: 0.86rem; margin-top: 8px; max-width: 46em; }
+
+/* control deck */
+.deck { display: flex; flex-direction: column; gap: 20px; }
+.what { font-size: 1.02rem; margin: 0; }
+.runbar { display: flex; flex-wrap: wrap; gap: 10px; }
+.btn { font: 600 0.95rem var(--body); color: var(--moon); background: var(--sky-raise); border: 1px solid var(--rim);
+       border-radius: 999px; padding: 8px 18px; cursor: pointer; }
+.btn.go { background: var(--halpha); border-color: var(--halpha); color: #2a0610; }
+.knob { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; align-items: baseline; }
+.knob label { font-weight: 600; }
+.knob output { font: 500 0.92rem var(--body); font-variant-numeric: tabular-nums; color: var(--oiii); }
+.knob small { grid-column: 1 / -1; color: var(--haze); font-size: 0.84rem; }
+input[type=range] { grid-column: 1 / -1; -webkit-appearance: none; appearance: none; width: 100%; height: 26px; background: transparent; margin: 2px 0 0; cursor: pointer; }
+input[type=range]::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--rim); }
+input[type=range]::-moz-range-track { height: 4px; border-radius: 2px; background: var(--rim); }
+input[type=range]::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--oiii); }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; margin-top: -7px;
+  background: var(--moon); border: 4px solid var(--oiii); }
+input[type=range]::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: var(--moon); border: 4px solid var(--oiii); }
+.arms { display: inline-flex; gap: 6px; }
+.arms button { width: 38px; height: 34px; border-radius: 10px; border: 1px solid var(--rim); background: transparent; color: var(--moon);
+  font: 500 0.95rem var(--display); cursor: pointer; }
+.arms button[aria-pressed="true"] { background: var(--oiii); border-color: var(--oiii); color: #062521; }
+.toggle { display: flex; gap: 10px; align-items: center; font-size: 0.95rem; cursor: pointer; }
+.toggle input { accent-color: var(--oiii); width: 16px; height: 16px; }
+.toggles { display: flex; flex-direction: column; gap: 6px; }
+:focus-visible { outline: 2px solid var(--oiii); outline-offset: 3px; }
+
+/* the clock and the one number that matters, set large */
+.clock { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding-top: 18px; border-top: 1px solid var(--rim); }
+.clock div { display: flex; flex-direction: column; }
+.clock strong { font: 300 1.9rem/1.1 var(--display); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.clock span { color: var(--haze); font-size: 0.86rem; }
+#bars { width: 100%; height: 130px; display: block; }
+.pred { color: var(--haze); font-size: 0.92rem; margin: -8px 0 0; }
+.pred b { color: var(--moon); font-weight: 600; }
+
+/* notes: plain prose, three short reads */
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 28px 44px; margin-top: 64px; }
+.notes h2 { font: 500 1.12rem/1.25 var(--display); letter-spacing: -0.01em; margin: 0 0 8px; }
+.notes p { margin: 0; color: #c9cde6; max-width: 36em; }
+footer { margin-top: 56px; color: var(--haze); font-size: 0.86rem; max-width: 62em; }
+footer p { margin: 0 0 6px; }
 [hidden] { display: none !important; }
 </style>
 
-<div class="plate">
-  <header>
-    <h1>Spiral arms, live</h1>
-    <p>The gas in a disk galaxy, solved in your browser with the same finite-volume code as the Python project. Pick a scenario, move the sliders, click the disk to drop in a lump of gas.</p>
+<div class="wrap">
+  <header class="mast">
+    <h1>Spiral arms<b>live</b></h1>
+    <span class="lamp on" id="lamp"><i></i><span id="lamp-t">Simulating</span></span>
   </header>
+  <p class="intro">The gas in a disk galaxy, solved in your browser with the same finite-volume code as the Python project. Move the sliders, or click the disk to drop in a lump of gas.</p>
 
-  <div class="tabs" role="tablist" aria-label="Scenario">
-    <button role="tab" id="tab-driven" aria-selected="true" aria-controls="ctl-driven">Arms that shock the gas</button>
-    <button role="tab" id="tab-selfgrav" aria-selected="false" aria-controls="ctl-selfgrav">Arms from nothing</button>
+  <div class="modes" role="tablist" aria-label="Scenario">
+    <button role="tab" id="tab-driven" aria-selected="true" aria-controls="ctl-driven">
+      <strong>Arms that shock the gas</strong><span>A rotating spiral potential drives the gas.</span></button>
+    <button role="tab" id="tab-selfgrav" aria-selected="false" aria-controls="ctl-selfgrav">
+      <strong>Arms from nothing</strong><span>A smooth disk and its own gravity, nothing else.</span></button>
   </div>
 
   <div class="stage">
-    <figure>
-      <canvas id="view" width="600" height="600" aria-label="Gas surface density of the disk"></canvas>
+    <figure class="plate">
+      <canvas id="view" width="700" height="700" aria-label="Gas surface density of the disk"></canvas>
       <figcaption id="cap"></figcaption>
     </figure>
 
-    <div class="panel">
-      <div class="row">
-        <button class="btn primary" id="play">Pause</button>
+    <div class="deck">
+      <div class="runbar">
+        <button class="btn go" id="play">Pause</button>
         <button class="btn" id="restart">Restart</button>
         <button class="btn" id="reseed" hidden>New noise</button>
       </div>
 
-      <section id="ctl-driven" class="panel" role="tabpanel" aria-labelledby="tab-driven">
-        <p class="lede">A fixed two-armed spiral potential rotates through the disk. We sit in the frame that rotates with the pattern, so the arms stand still and the gas streams through them.</p>
-        <div class="ctrl"><label for="cs">Gas sound speed</label><output id="cs-o"></output>
+      <section id="ctl-driven" class="deck" role="tabpanel" aria-labelledby="tab-driven">
+        <p class="what">We ride along with the spiral pattern, so the arms stand still and the gas streams through them.</p>
+        <div class="knob"><label for="cs">Gas sound speed</label><output id="cs-o"></output>
           <input type="range" id="cs" min="0.02" max="0.12" step="0.005" value="0.05">
-          <span class="hint">Colder gas makes thinner, sharper shocks.</span></div>
-        <div class="ctrl"><label for="F">Arm strength</label><output id="F-o"></output>
+          <small>Colder gas makes thinner, sharper shocks.</small></div>
+        <div class="knob"><label for="F">Arm strength</label><output id="F-o"></output>
           <input type="range" id="F" min="0" max="0.12" step="0.005" value="0.05">
-          <span class="hint">Spiral force as a fraction of the galaxy's own pull.</span></div>
-        <div class="ctrl"><label for="pitch">Pitch angle</label><output id="pitch-o"></output>
+          <small>Spiral force as a fraction of the galaxy's own pull.</small></div>
+        <div class="knob"><label for="pitch">Pitch angle</label><output id="pitch-o"></output>
           <input type="range" id="pitch" min="8" max="40" step="1" value="20"></div>
-        <div class="ctrl"><label for="Op">Pattern speed</label><output id="Op-o"></output>
+        <div class="knob"><label for="Op">Pattern speed</label><output id="Op-o"></output>
           <input type="range" id="Op" min="0.5" max="1.6" step="0.05" value="0.9">
-          <span class="hint">Sets where the gas overtakes the pattern (inside corotation) or falls behind (outside).</span></div>
-        <div class="ctrl"><label>Number of arms</label>
-          <span class="seg" id="mseg"><button aria-pressed="true" data-m="2">2</button><button aria-pressed="false" data-m="3">3</button><button aria-pressed="false" data-m="4">4</button></span></div>
-        <label class="check"><input type="checkbox" id="showPot" checked> Show the potential troughs (dashed)</label>
-        <label class="check"><input type="checkbox" id="showRes" checked> Show resonances</label>
+          <small>Gas inside corotation overtakes the pattern; outside it falls behind.</small></div>
+        <div class="knob"><label>Number of arms</label>
+          <span class="arms" id="mseg"><button aria-pressed="true" data-m="2">2</button><button aria-pressed="false" data-m="3">3</button><button aria-pressed="false" data-m="4">4</button></span></div>
+        <div class="toggles">
+          <label class="toggle"><input type="checkbox" id="showPot" checked> Bottom of the spiral potential</label>
+          <label class="toggle"><input type="checkbox" id="showRes" checked> Resonance circles</label>
+        </div>
       </section>
 
-      <section id="ctl-selfgrav" class="panel" role="tabpanel" aria-labelledby="tab-selfgrav" hidden>
-        <p class="lede">No spiral is imposed. The disk starts smooth, with 2% random noise, and only its own gravity can make arms. Toomre's Q says who wins: gravity (Q &lt; 1) or pressure plus rotation (Q &gt; 1).</p>
-        <div class="ctrl"><label for="Q">Toomre Q</label><output id="Q-o"></output>
+      <section id="ctl-selfgrav" class="deck" role="tabpanel" aria-labelledby="tab-selfgrav" hidden>
+        <p class="what">The disk starts smooth with 2% random noise. Toomre's Q decides who wins: the disk's own gravity (low Q) or pressure plus rotation (high Q).</p>
+        <div class="knob"><label for="Q">Toomre Q</label><output id="Q-o"></output>
           <input type="range" id="Q" min="0.7" max="2.5" step="0.05" value="1.0">
-          <span class="hint">Q = c<sub>s</sub>κ / (πGΣ). Lower Q = heavier disk.</span></div>
-        <dl class="readout" style="border-top:0;padding-top:0">
-          <dt>Swing amplifier predicts</dt><dd id="mpred"></dd>
-        </dl>
-        <canvas id="bars" width="400" height="120" aria-label="Strength of each arm number m"></canvas>
+          <small>Q = c<sub>s</sub>κ / πGΣ. Lower Q means a heavier disk.</small></div>
+        <canvas id="bars" width="400" height="130" aria-label="Strength of each arm number m"></canvas>
+        <p class="pred">The swing amplifier predicts <b id="mpred"></b>.</p>
       </section>
 
-      <label class="check"><input type="checkbox" id="showFlow" checked> Show gas parcels</label>
-      <div class="ctrl"><label for="speed">Simulation speed</label><output id="speed-o"></output>
+      <div class="toggles"><label class="toggle"><input type="checkbox" id="showFlow" checked> Gas parcels</label></div>
+      <div class="knob"><label for="speed">Simulation speed</label><output id="speed-o"></output>
         <input type="range" id="speed" min="2" max="40" step="1" value="24"></div>
 
-      <dl class="readout">
-        <dt>Time (turns = orbits at 5 kpc)</dt><dd id="t-o"></dd>
-        <dt id="stat-l"></dt><dd id="stat-o"></dd>
-      </dl>
+      <div class="clock">
+        <div><strong id="t-o"></strong><span id="t-l">million years</span></div>
+        <div><strong id="stat-o"></strong><span id="stat-l"></span></div>
+      </div>
     </div>
   </div>
 
-  <hr>
   <div class="notes">
     <div><h2>Why treat a galaxy as a fluid?</h2>
-      <p>Interstellar gas collides with itself: its mean free path is tiny compared with an arm, so it has a pressure and can shock. Stars almost never collide, but averaged over billions of them a stellar disk still responds like a fluid on large scales, so the same picture (pressure, rotation, gravity) carries over.</p></div>
-    <div><h2>What to look for: shocks</h2>
-      <p>Gas orbits faster than the pattern inside corotation. It falls into the arm's potential trough, slows down, piles up and shocks just upstream of the trough. That thin bright ridge is where stars form. Turn the arm strength down to watch the shock soften into a gentle wave.</p></div>
-    <div><h2>What to look for: arms from nothing</h2>
-      <p>At Q = 1 a few arms (the swing amplifier predicts about 3.5) grow out of the noise over several hundred Myr to a billion years, wind up, fade and regrow. Raise Q to 1.5 or more and the same noise just shears away. Clicking a lump into a low-Q disk seeds a new arm.</p></div>
+      <p>Interstellar gas collides with itself: its mean free path is tiny compared with an arm, so it has a pressure and can shock. Stars almost never collide, but averaged over billions of them a stellar disk still responds like a fluid on large scales, so the same picture of pressure, rotation and gravity carries over.</p></div>
+    <div><h2>Shocks in a driven spiral</h2>
+      <p>Inside corotation the gas orbits faster than the pattern. It falls into the arm's potential trough, slows, piles up and shocks just upstream of the trough. That thin bright ridge is where stars form. Turn the arm strength down and the shock softens into a gentle wave.</p></div>
+    <div><h2>Arms out of noise</h2>
+      <p>At Q = 1 a few arms (the swing amplifier predicts about 3.5) grow out of the noise over several hundred Myr to a billion years, wind up, fade and regrow. At Q = 1.5 or more the same noise just shears away. A lump clicked into a low-Q disk seeds a new arm.</p></div>
   </div>
-  <hr>
+
   <footer>
-    Grid 128 × 128 cells on a 22 kpc box; units 10 kpc, 220 km/s, 44 Myr. Isothermal MUSCL–Hancock finite-volume solver with a Rusanov flux; self-gravity by a zero-padded FFT. Ported line for line from the Python code in this repository, which runs at higher resolution.
-    <a href="https://github.com/aryana-haghjoo/galaxy-spiral-arms">Source, report and movies on GitHub</a> · by <a href="https://aryana-haghjoo.github.io">Aryana Haghjoo</a>.
+    <p>A 128 × 128 grid across 22 kpc, in units of 10 kpc, 220 km/s and 44 Myr. Isothermal MUSCL–Hancock finite-volume solver with a Rusanov flux, and self-gravity from a zero-padded FFT, ported line for line from the Python code, which runs at higher resolution.</p>
+    <p><a href="https://github.com/aryana-haghjoo/galaxy-spiral-arms">Source code, report and movies on GitHub</a>. Made by <a href="https://aryana-haghjoo.github.io">Aryana Haghjoo</a>.</p>
   </footer>
 </div>
 
@@ -155,29 +187,39 @@ __SOLVER__
 <script>
 (function () {
 'use strict';
-const INFERNO = (function (h) { const a = new Uint8Array(768); for (let i = 0; i < 768; i++) a[i] = parseInt(h.substr(2 * i, 2), 16); return a; })('00000401000501010601010802010a02020c02020e03021004031204031405041706041907051b08051d09061f0a07220b07240c08260d08290e092b10092d110a30120a32140b34150b37160b39180c3c190c3e1b0c411c0c431e0c451f0c48210c4a230c4c240c4f260c51280b53290b552b0b572d0b592f0a5b310a5c320a5e340a5f3609613809623909633b09643d09653e0966400a67420a68440a68450a69470b6a490b6a4a0c6b4c0c6b4d0d6c4f0d6c510e6c520e6d540f6d550f6d57106e59106e5a116e5c126e5d126e5f136e61136e62146e64156e65156e67166e69166e6a176e6c186e6d186e6f196e71196e721a6e741a6e751b6e771c6d781c6d7a1d6d7c1d6d7d1e6d7f1e6c801f6c82206c84206b85216b87216b88226a8a226a8c23698d23698f24699025689225689326679526679727669827669a28659b29649d29649f2a63a02a63a22b62a32c61a52c60a62d60a82e5fa92e5eab2f5ead305dae305cb0315bb1325ab3325ab43359b63458b73557b93556ba3655bc3754bd3853bf3952c03a51c13a50c33b4fc43c4ec63d4dc73e4cc83f4bca404acb4149cc4248ce4347cf4446d04545d24644d34743d44842d54a41d74b3fd84c3ed94d3dda4e3cdb503bdd513ade5238df5337e05536e15635e25734e35933e45a31e55c30e65d2fe75e2ee8602de9612bea632aeb6429eb6628ec6726ed6925ee6a24ef6c23ef6e21f06f20f1711ff1731df2741cf3761bf37819f47918f57b17f57d15f67e14f68013f78212f78410f8850ff8870ef8890cf98b0bf98c0af98e09fa9008fa9207fa9407fb9606fb9706fb9906fb9b06fb9d07fc9f07fca108fca309fca50afca60cfca80dfcaa0ffcac11fcae12fcb014fcb216fcb418fbb61afbb81dfbba1ffbbc21fbbe23fac026fac228fac42afac62df9c72ff9c932f9cb35f8cd37f8cf3af7d13df7d340f6d543f6d746f5d949f5db4cf4dd4ff4df53f4e156f3e35af3e55df2e661f2e865f2ea69f1ec6df1ed71f1ef75f1f179f2f27df2f482f3f586f3f68af4f88ef5f992f6fa96f8fb9af9fc9dfafda1fcffa4');
 const $ = id => document.getElementById(id);
+const css = getComputedStyle(document.documentElement), C = n => css.getPropertyValue(n).trim();
+
+// H-alpha colormap: deep sky -> violet -> magenta -> H-alpha pink -> warm white
+const LUT = (function () {
+  const stops = [[0, '#0d1232'], [0.22, '#2b2670'], [0.45, '#5b2a8e'], [0.65, '#d23a7e'], [0.8, '#ff6f78'], [0.92, '#ffb994'], [1, '#fff5e2']]
+    .map(([p, h]) => [p, parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]);
+  const a = new Uint8Array(768);
+  for (let i = 0; i < 256; i++) {
+    const x = i / 255; let k = 0; while (k < stops.length - 2 && x > stops[k + 1][0]) k++;
+    const [p0, r0, g0, b0] = stops[k], [p1, r1, g1, b1] = stops[k + 1], t = (x - p0) / (p1 - p0);
+    a[3 * i] = r0 + t * (r1 - r0); a[3 * i + 1] = g0 + t * (g1 - g0); a[3 * i + 2] = b0 + t * (b1 - b0);
+  }
+  return a;
+})();
+
 const view = $('view'), vctx = view.getContext('2d');
-const N = 128, L = 1.1, TU = 44;            // grid, half box, Myr per time unit
+const N = 128, L = 1.1, TU = 44, PLATE = 0.86;   // plate radius as a fraction of the canvas half-width
 const off = document.createElement('canvas'); off.width = N; off.height = N;
 const octx = off.getContext('2d'), img = octx.createImageData(N, N);
 
-let mode = 'driven', disk = null, running = true, nArms = 2, seed = 3;
-let tracers = [], history = [];
+let mode = 'driven', disk = null, running = true, nArms = 2, seed = 3, tracers = [];
 const rho = new Float64Array(N * N);
 
 function params() {
   if (mode === 'driven') return { mode, N, cs: +$('cs').value, F: +$('F').value, pitch: +$('pitch').value, Omega_p: +$('Op').value, m: nArms };
   return { mode, N, Q: +$('Q').value, seed };
 }
-function restart() {
-  disk = new Disk(params());
-  history = []; spawnTracers(); updateStatic(); draw();
-}
+function restart() { disk = new Disk(params()); spawnTracers(); updateStatic(); draw(); }
 
 // ---- gas parcels (passive tracers) ---------------------------------------------------
 function rand(a, b) { return a + (b - a) * Math.random(); }
-function newTracer() { const r = Math.sqrt(rand(disk.r_in + 0.08, 0.97) ** 2), p = rand(0, 2 * Math.PI); return { x: r * Math.cos(p), y: r * Math.sin(p), age: rand(0, 6) }; }
+function newTracer() { const r = rand(disk.r_in + 0.08, 0.97), p = rand(0, 2 * Math.PI); return { x: r * Math.cos(p), y: r * Math.sin(p), age: rand(0, 6) }; }
 function spawnTracers() { tracers = []; for (let i = 0; i < 260; i++) tracers.push(newTracer()); }
 function velAt(x, y) {
   const fi = (x + L) / disk.dx - 0.5, fj = (y + L) / disk.dx - 0.5;
@@ -191,7 +233,7 @@ function velAt(x, y) {
 function moveTracers(dt) {
   const sub = Math.max(1, Math.ceil(dt / 0.02)), h = dt / sub;
   for (const p of tracers) {
-    for (let s = 0; s < sub; s++) {     // midpoint rule
+    for (let s = 0; s < sub; s++) {
       const [u1, v1] = velAt(p.x, p.y), [u2, v2] = velAt(p.x + 0.5 * h * u1, p.y + 0.5 * h * v1);
       p.x += h * u2; p.y += h * v2;
     }
@@ -200,8 +242,9 @@ function moveTracers(dt) {
   }
 }
 
-// ---- drawing -------------------------------------------------------------------------
-function toPx(x, y) { const s = view.width / (2 * L); return [(x + L) * s, (L - y) * s]; }
+// ---- drawing: a round plate with a kpc scale around it --------------------------------
+function geom() { const W = view.width, R = W / 2 * PLATE; return { W, cx: W / 2, cy: W / 2, R, S: R / L }; }
+function toPx(x, y) { const g = geom(); return [g.cx + x * g.S, g.cy - y * g.S]; }
 function draw() {
   disk.density(rho);
   let ref = 1, lo = -0.7, hi = 1.0;
@@ -210,47 +253,64 @@ function draw() {
   for (let px = 0; px < N; px++) for (let py = 0; py < N; py++) {
     const v = Math.log10(Math.max(rho[px * N + (N - 1 - py)] / ref, 1e-3));
     const c = Math.max(0, Math.min(255, Math.round((v - lo) / (hi - lo) * 255))) * 3, o = (py * N + px) * 4;
-    d[o] = INFERNO[c]; d[o + 1] = INFERNO[c + 1]; d[o + 2] = INFERNO[c + 2]; d[o + 3] = 255;
+    d[o] = LUT[c]; d[o + 1] = LUT[c + 1]; d[o + 2] = LUT[c + 2]; d[o + 3] = 255;
   }
   octx.putImageData(img, 0, 0);
+  const g = geom(), dpr = view.width / (view.clientWidth || view.width);
+  vctx.clearRect(0, 0, g.W, g.W);
+  vctx.save();
+  vctx.beginPath(); vctx.arc(g.cx, g.cy, g.R, 0, 2 * Math.PI); vctx.clip();
   vctx.imageSmoothingEnabled = true; vctx.imageSmoothingQuality = 'high';
-  vctx.drawImage(off, 0, 0, view.width, view.height);
-  const S = view.width / (2 * L), dpr = view.width / view.clientWidth || 1;
+  vctx.drawImage(off, g.cx - g.R, g.cy - g.R, 2 * g.R, 2 * g.R);
 
   if (mode === 'driven' && $('showPot').checked && disk.F > 0) {
-    vctx.save(); vctx.strokeStyle = 'rgba(140,220,255,0.75)'; vctx.lineWidth = 1.4 * dpr; vctx.setLineDash([5 * dpr, 5 * dpr]);
+    vctx.strokeStyle = C('--oiii'); vctx.globalAlpha = 0.85; vctx.lineWidth = 1.6 * dpr; vctx.setLineDash([6 * dpr, 6 * dpr]);
     for (let n = 0; n < disk.m; n++) {
-      vctx.beginPath();
+      vctx.beginPath(); let first = true;
       for (let r = disk.r_in + 0.03; r <= disk.r_out; r += 0.005) {
-        const ph = (Math.PI * (2 * n + 1)) / disk.m - disk.cot_i * Math.log(r);   // psi = pi: potential minimum
+        const ph = (Math.PI * (2 * n + 1)) / disk.m - disk.cot_i * Math.log(r);   // psi = pi: bottom of the potential
         const [X, Y] = toPx(r * Math.cos(ph), r * Math.sin(ph));
-        r === disk.r_in + 0.03 ? vctx.moveTo(X, Y) : vctx.lineTo(X, Y);
+        first ? vctx.moveTo(X, Y) : vctx.lineTo(X, Y); first = false;
       }
       vctx.stroke();
     }
-    vctx.restore();
-  }
-  if (mode === 'driven' && $('showRes').checked) {
-    const res = disk.resonances();
-    vctx.save(); vctx.lineWidth = 1 * dpr; vctx.setLineDash([2 * dpr, 4 * dpr]); vctx.font = `${11 * dpr}px "IBM Plex Mono", monospace`;
-    for (const [key, lab] of [['ilr', 'ILR'], ['cr', 'corotation'], ['olr', 'OLR']]) {
-      const r = res[key]; if (!r || r > L * 1.35) continue;
-      vctx.strokeStyle = vctx.fillStyle = 'rgba(255,255,255,0.55)';
-      vctx.beginPath(); vctx.arc(view.width / 2, view.height / 2, r * S, 0, 2 * Math.PI); vctx.stroke();
-      const a = -Math.PI / 4, [X, Y] = toPx(r * Math.cos(a), r * Math.sin(a));
-      if (X < view.width - 20 && Y < view.height - 6) vctx.fillText(lab, X + 4 * dpr, Y + 12 * dpr);
-    }
-    vctx.restore();
+    vctx.globalAlpha = 1; vctx.setLineDash([]);
   }
   if ($('showFlow').checked) {
-    vctx.save(); vctx.fillStyle = 'rgba(255,255,255,0.8)';
-    for (const p of tracers) { const [X, Y] = toPx(p.x, p.y); vctx.fillRect(X - 1.1 * dpr, Y - 1.1 * dpr, 2.2 * dpr, 2.2 * dpr); }
-    vctx.restore();
+    vctx.fillStyle = 'rgba(200, 255, 246, 0.85)';
+    for (const p of tracers) { const [X, Y] = toPx(p.x, p.y); vctx.beginPath(); vctx.arc(X, Y, 1.4 * dpr, 0, 2 * Math.PI); vctx.fill(); }
   }
+  vctx.restore();
+
+  // resonance circles: drawn over the rim too, since corotation can sit right at the plate edge
+  if (mode === 'driven' && $('showRes').checked) {
+    const res = disk.resonances();
+    vctx.lineWidth = 1.4 * dpr; vctx.setLineDash([3 * dpr, 5 * dpr]); vctx.strokeStyle = 'rgba(232,234,246,0.75)';
+    vctx.fillStyle = 'rgba(232,234,246,0.95)'; vctx.font = `500 ${12 * dpr}px ${C('--body')}`; vctx.textAlign = 'left'; vctx.textBaseline = 'middle';
+    for (const [key, lab] of [['ilr', 'inner Lindblad resonance'], ['cr', 'corotation'], ['olr', 'outer Lindblad resonance']]) {
+      const r = res[key]; if (!r || r > 1.25 * L) continue;
+      vctx.beginPath(); vctx.arc(g.cx, g.cy, r * g.S, 0, 2 * Math.PI); vctx.stroke();
+      const a = -0.62, rr = Math.min(r, 0.98 * L) * g.S, X = g.cx + rr * Math.cos(a), Y = g.cy - rr * Math.sin(a);
+      vctx.fillText(lab, X + 6 * dpr, Y + (r > 0.9 * L ? -10 : 10) * dpr);
+    }
+    vctx.setLineDash([]);
+  }
+
+  // plate rim with ticks every 10 degrees (long ones every 30), and a radial scale in kpc
+  vctx.strokeStyle = C('--rim'); vctx.lineWidth = 1.5 * dpr;
+  vctx.beginPath(); vctx.arc(g.cx, g.cy, g.R + 3 * dpr, 0, 2 * Math.PI); vctx.stroke();
+  for (let a = 0; a < 360; a += 10) {
+    const t = a * Math.PI / 180, r0 = g.R + 3 * dpr, r1 = r0 + (a % 30 === 0 ? 9 : 4) * dpr;
+    vctx.beginPath(); vctx.moveTo(g.cx + r0 * Math.cos(t), g.cy - r0 * Math.sin(t)); vctx.lineTo(g.cx + r1 * Math.cos(t), g.cy - r1 * Math.sin(t)); vctx.stroke();
+  }
+  vctx.fillStyle = C('--haze'); vctx.font = `500 ${12 * dpr}px ${C('--body')}`; vctx.textBaseline = 'middle'; vctx.textAlign = 'center';
+  const yb = g.cy + g.R + 30 * dpr;
+  vctx.fillRect(g.cx, yb - 9 * dpr, g.S, 1.5 * dpr);
+  for (const kpc of [0, 5, 10]) { const x = g.cx + kpc / 10 * g.S; vctx.fillRect(x - 0.75 * dpr, yb - 13 * dpr, 1.5 * dpr, 8 * dpr); vctx.fillText(kpc === 10 ? '10 kpc' : String(kpc), x, yb + 4 * dpr); }
   updateReadout();
 }
 
-function ringContrast(r0) {    // max/min density on a ring, as in the Python diagnostics
+function ringContrast(r0) {   // max/min density on a ring, as in the Python diagnostics
   let mx = -Infinity, mn = Infinity;
   for (let a = 0; a < 720; a++) {
     const ph = a * Math.PI / 360, fi = (r0 * Math.cos(ph) + L) / disk.dx - 0.5, fj = (r0 * Math.sin(ph) + L) / disk.dx - 0.5;
@@ -263,51 +323,49 @@ function ringContrast(r0) {    // max/min density on a ring, as in the Python di
 
 const bars = $('bars'), bctx = bars.getContext('2d');
 function drawBars(A) {
-  const W = bars.width = bars.clientWidth * devicePixelRatio, H = bars.height = 120 * devicePixelRatio, d = devicePixelRatio;
-  const cs = getComputedStyle(document.documentElement);
+  const d = devicePixelRatio, W = bars.width = bars.clientWidth * d, H = bars.height = 130 * d;
   bctx.clearRect(0, 0, W, H);
-  const M = 8, pad = 22 * d, bw = (W - pad) / M, top = Math.max(0.06, ...A.slice(1, M + 1));
-  bctx.font = `${11 * d}px "IBM Plex Mono", monospace`; bctx.textAlign = 'center';
+  const M = 8, bw = W / M, top = Math.max(0.06, ...A.slice(1, M + 1)), base = H - 22 * d;
   let best = 1; for (let m = 1; m <= M; m++) if (A[m] > A[best]) best = m;
+  bctx.font = `500 ${12 * d}px ${C('--body')}`; bctx.textAlign = 'center'; bctx.textBaseline = 'alphabetic';
+  bctx.fillStyle = C('--rim'); bctx.fillRect(0, base, W, 1 * d);
   for (let m = 1; m <= M; m++) {
-    const h = (H - 34 * d) * A[m] / top, x = pad + (m - 1) * bw;
-    bctx.fillStyle = m === best ? cs.getPropertyValue('--accent') : cs.getPropertyValue('--rule');
-    bctx.fillRect(x + 3 * d, H - 18 * d - h, bw - 6 * d, h);
-    bctx.fillStyle = cs.getPropertyValue('--muted'); bctx.fillText(m, x + bw / 2, H - 4 * d);
+    const h = (base - 24 * d) * A[m] / top, x = (m - 1) * bw;
+    bctx.fillStyle = m === best ? C('--halpha') : C('--rim');
+    bctx.beginPath(); bctx.roundRect(x + 5 * d, base - h, bw - 10 * d, h, [4 * d, 4 * d, 0, 0]); bctx.fill();
+    bctx.fillStyle = m === best ? C('--moon') : C('--haze'); bctx.fillText(m, x + bw / 2, H - 4 * d);
   }
-  bctx.save(); bctx.translate(9 * d, (H - 18 * d) / 2); bctx.rotate(-Math.PI / 2); bctx.fillText('arm strength', 0, 0); bctx.restore();
-  bctx.textAlign = 'right'; bctx.fillText('arm number m →', W, 12 * d);
+  bctx.textAlign = 'left'; bctx.fillStyle = C('--haze'); bctx.fillText('Arm strength by number of arms, m', 0, 13 * d);
 }
 
 function updateReadout() {
-  const myr = disk.t * TU, turns = disk.t / (2 * Math.PI * 0.5);   // orbital period at 5 kpc = pi time units
-  $('t-o').textContent = `${myr.toFixed(0)} Myr · ${turns.toFixed(1)} turns`;
+  $('t-o').textContent = Math.round(disk.t * TU).toLocaleString();
+  $('t-l').textContent = `million years, ${(disk.t / Math.PI).toFixed(1)} orbits at 5 kpc`;
   if (mode === 'driven') {
-    $('stat-l').textContent = 'Arm contrast (4.5 kpc)';
-    $('stat-o').textContent = `${ringContrast(0.45).toFixed(2)} ×`;
+    $('stat-o').textContent = `${ringContrast(0.45).toFixed(2)}×`;
+    $('stat-l').textContent = 'densest over emptiest gas at 4.5 kpc';
   } else {
     const A = disk.modeAmps(0.3, 0.8, 8); let best = 1; for (let m = 1; m <= 8; m++) if (A[m] > A[best]) best = m;
-    $('stat-l').textContent = 'Strongest arm number';
-    $('stat-o').textContent = A[best] > 0.02 ? `m = ${best}  (${(100 * A[best]).toFixed(1)}% of the disk)` : `none yet  (largest ${(100 * A[best]).toFixed(1)}%)`;
+    $('stat-o').textContent = A[best] > 0.02 ? `${best} arms` : 'smooth';
+    $('stat-l').textContent = A[best] > 0.02 ? `strongest pattern, ${(100 * A[best]).toFixed(1)}% of the disk` : `no pattern above 2% yet (largest ${(100 * A[best]).toFixed(1)}%)`;
     drawBars(A);
   }
 }
 
 function updateStatic() {
-  const kms = v => (v * 220).toFixed(0);
-  $('cs-o').textContent = `${kms(+$('cs').value)} km/s`;
+  $('cs-o').textContent = `${(+$('cs').value * 220).toFixed(0)} km/s`;
   $('F-o').textContent = `${(100 * $('F').value).toFixed(1)}%`;
   $('pitch-o').textContent = `${$('pitch').value}°`;
   $('Op-o').textContent = `${(+$('Op').value * 22).toFixed(0)} km/s/kpc`;
   $('Q-o').textContent = (+$('Q').value).toFixed(2);
   $('speed-o').textContent = `${$('speed').value} ms per frame`;
   if (mode === 'selfgrav') {
-    $('mpred').textContent = `m ≈ ${disk.mPredicted().toFixed(1)} arms`;
+    $('mpred').textContent = `about ${disk.mPredicted().toFixed(1)} arms`;
     let s = 0, c = 0; for (let k = 0; k < N * N; k++) if (disk.wsponge[k] < 1 && disk.r[k] > 0.4 && disk.r[k] < 0.7) { s += disk.sig0[k]; c++; }
     disk.sig0Ref = s / c;
-    $('cap').textContent = 'Gas surface density (log scale), inertial frame: the disk turns counter-clockwise. Click to add a lump of gas.';
+    $('cap').textContent = 'Gas surface density on a log scale. This view does not rotate, so the whole disk turns counter-clockwise. Click to add a lump of gas.';
   } else {
-    $('cap').textContent = 'Gas surface density (log scale) in the frame rotating with the spiral pattern. Dashed blue: bottom of the spiral potential. Click to add a lump of gas.';
+    $('cap').textContent = 'Gas surface density on a log scale, seen from the frame that rotates with the spiral. Dashed teal: bottom of the spiral potential. Click to add a lump of gas.';
   }
 }
 
@@ -323,6 +381,10 @@ function frame() {
 }
 
 // ---- wiring --------------------------------------------------------------------------
+function setRunning(on) {
+  running = on; $('play').textContent = on ? 'Pause' : 'Play';
+  $('lamp').classList.toggle('on', on); $('lamp-t').textContent = on ? 'Simulating' : 'Paused';
+}
 function setMode(m) {
   mode = m;
   for (const [id, mm] of [['tab-driven', 'driven'], ['tab-selfgrav', 'selfgrav']]) $(id).setAttribute('aria-selected', String(mm === m));
@@ -332,7 +394,7 @@ function setMode(m) {
 }
 $('tab-driven').onclick = () => setMode('driven');
 $('tab-selfgrav').onclick = () => setMode('selfgrav');
-$('play').onclick = () => { running = !running; $('play').textContent = running ? 'Pause' : 'Play'; };
+$('play').onclick = () => setRunning(!running);
 $('restart').onclick = restart;
 $('reseed').onclick = () => { seed = (seed * 7 + 11) % 1000; restart(); };
 let pend = null;
@@ -344,8 +406,9 @@ $('mseg').addEventListener('click', e => {
   nArms = +b.dataset.m; for (const x of $('mseg').children) x.setAttribute('aria-pressed', String(x === b)); restart();
 });
 view.addEventListener('pointerdown', e => {
-  const r = view.getBoundingClientRect();
-  const x = ((e.clientX - r.left) / r.width) * 2 * L - L, y = L - ((e.clientY - r.top) / r.height) * 2 * L;
+  const r = view.getBoundingClientRect(), g = geom(), sc = view.width / r.width;
+  const x = ((e.clientX - r.left) * sc - g.cx) / g.S, y = (g.cy - (e.clientY - r.top) * sc) / g.S;
+  if (Math.hypot(x, y) > L) return;
   disk.poke(x, y, mode === 'selfgrav' ? 0.6 : 1.0, 0.045); draw();
 });
 function resize() { const s = Math.round(view.clientWidth * devicePixelRatio); if (s && view.width !== s) { view.width = view.height = s; if (disk) draw(); } }

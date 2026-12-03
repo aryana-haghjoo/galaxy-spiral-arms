@@ -284,8 +284,19 @@ Disk.prototype.resonances = function () {
   const rc = this.rc, Op = this.Omega_p, m = this.m;
   const Om = r => 1 / Math.sqrt(r * r + rc * rc);
   const kap = r => { const om = Om(r), dv = rc * rc / Math.pow(r * r + rc * rc, 1.5); return Math.sqrt(2 * om * (om + dv)); };
-  const root = (f, a, b) => { let fa = f(a); if (fa * f(b) > 0) return null;
-    for (let i = 0; i < 80; i++) { const c = 0.5 * (a + b), fc = f(c); if (fa * fc <= 0) b = c; else { a = c; fa = fc; } } return 0.5 * (a + b); };
+  // outermost sign change of f on (0, rmax], refined by bisection. A scan is needed because with a
+  // solid-body core Omega - kappa/m rises from below zero, peaks, then falls again.
+  const root = (f, a, b) => {
+    let hit = null; const n = 4000;
+    for (let i = 0; i < n; i++) {
+      const r0 = a + (b - a) * i / n, r1 = a + (b - a) * (i + 1) / n;
+      if (f(r0) > 0 && f(r1) <= 0) hit = [r0, r1];
+    }
+    if (!hit) return null;
+    let [lo, hi] = hit;
+    for (let i = 0; i < 60; i++) { const c = 0.5 * (lo + hi); if (f(c) > 0) lo = c; else hi = c; }
+    return 0.5 * (lo + hi);
+  };
   return {
     ilr: root(r => Om(r) - kap(r) / m - Op, 1e-3, 5),
     cr: root(r => Om(r) - Op, 1e-3, 50),
