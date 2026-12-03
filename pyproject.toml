@@ -21,12 +21,13 @@ classifiers = [
 
 [project.optional-dependencies]
 figures = ["matplotlib", "pillow"]
-notebook = ["matplotlib", "pillow", "ipykernel"]
+notebook = ["matplotlib", "pillow", "ipykernel", "notebook"]
 test = ["pytest"]
 
 [project.urls]
 Demo = "https://aryana-haghjoo.github.io/galaxy-spiral-arms/"
 Source = "https://github.com/aryana-haghjoo/galaxy-spiral-arms"
+Tutorials = "https://github.com/aryana-haghjoo/galaxy-spiral-arms/tree/main/tutorials"
 
 [tool.setuptools]
 packages = ["spiralarms"]

@@ -1,4 +1,18 @@
-# Spiral arms, live
+<div align="center">
+
+# spiralarms
+
+**Gas dynamics of galactic spiral arms, from shocks in a density wave to arms grown by the disk's own gravity**
+
+[![PyPI](https://img.shields.io/pypi/v/spiralarms.svg)](https://pypi.org/project/spiralarms/)
+[![Demo](https://img.shields.io/badge/demo-live-ff5d73.svg)](https://aryana-haghjoo.github.io/galaxy-spiral-arms/)
+[![Tutorials](https://img.shields.io/badge/tutorials-notebooks-orange.svg)](https://github.com/aryana-haghjoo/galaxy-spiral-arms/tree/main/tutorials)
+[![Python](https://img.shields.io/badge/python-3.9%2B-blue.svg)](https://www.python.org/)
+[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://github.com/aryana-haghjoo/galaxy-spiral-arms/blob/main/LICENSE)
+
+</div>
+
+---
 
 Gas in a disk galaxy, simulated with a 2D finite-volume code. Two questions:
 
@@ -11,8 +25,8 @@ The page runs the same solver in your browser. Move the sliders (sound speed, ar
 
 <table>
   <tr>
-    <td align="center" width="50%"><img src="simulation/movie_readme_driven.gif" width="400" alt="Gas shocking in a driven two-armed spiral"></td>
-    <td align="center" width="50%"><img src="simulation/movie_readme_formation.gif" width="400" alt="Arms growing in a self-gravitating disk at Q = 1"></td>
+    <td align="center" width="50%"><img src="https://raw.githubusercontent.com/aryana-haghjoo/galaxy-spiral-arms/main/simulation/movie_readme_driven.gif" width="400" alt="Gas shocking in a driven two-armed spiral"></td>
+    <td align="center" width="50%"><img src="https://raw.githubusercontent.com/aryana-haghjoo/galaxy-spiral-arms/main/simulation/movie_readme_formation.gif" width="400" alt="Arms growing in a self-gravitating disk at Q = 1"></td>
   </tr>
   <tr>
     <td align="center"><b>Quasi-static:</b> gas in a two-armed spiral potential, seen from the frame rotating with the pattern</td>
@@ -35,18 +49,19 @@ Units: 10 kpc, 220 km/s, 44 Myr.
 
 ## Install the Python package
 
-The solver is the `spiralarms` package. From a clone of this repository:
-
 ```bash
-pip install -e .                 # just the solver (needs numpy)
-pip install -e ".[notebook]"     # plus matplotlib, pillow and ipykernel for the scripts and notebook
+pip install spiralarms                # just the solver (needs numpy)
+pip install "spiralarms[notebook]"    # plus matplotlib, pillow and Jupyter for the tutorials
 ```
 
-Or straight from GitHub, without cloning:
+Or, from a clone of this repository, `pip install -e ".[notebook]"`.
 
-```bash
-pip install "git+https://github.com/aryana-haghjoo/galaxy-spiral-arms.git"
-```
+## Tutorials
+
+Two short notebooks in [`tutorials/`](tutorials/), each about a minute to run:
+
+- [Quasi-static arms](tutorials/01_quasi_static_arms.ipynb): run a galaxy with a rotating spiral potential, watch the gas shock in the arms, and vary the arm strength and gas temperature.
+- [Transient arms](tutorials/02_transient_arms.ipynb): let a self-gravitating disk make its own arms, compare Toomre Q = 1, 1.5 and 2.5, and test the swing-amplifier prediction for the arm number.
 
 ## Use it
 
@@ -97,6 +112,7 @@ Or open `simulation/Spiral_Arms.ipynb` and Run All (about 30 s, since it loads t
 | Path | Purpose |
 |---|---|
 | `spiralarms/` | The Python package (solver) |
+| `tutorials/` | Two runnable notebooks to get started |
 | `tests/` | Quick checks of the solver |
 | `simulation/` | Run scripts, results notebook, figures, movies and report. See [`simulation/README.md`](simulation/README.md) |
 | `simulation/report/Spiral_Arms_Report.pdf` | Project report (driven-arm runs) |
