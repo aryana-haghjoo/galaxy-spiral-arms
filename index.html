@@ -45,7 +45,7 @@ h1 b { font-weight: 700; display: block; }
 .lamp:not(.on) i { background: var(--rim); }
 @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(255,93,115,.55); } 100% { box-shadow: 0 0 0 12px rgba(255,93,115,0); } }
 @media (prefers-reduced-motion: reduce) { .lamp.on i { animation: none; } }
-.intro { max-width: 32em; color: var(--haze); font: 400 1.22rem/1.5 var(--read); margin: 0; }
+.intro { color: var(--haze); font: 400 1.22rem/1.5 var(--read); margin: 0; }
 
 /* scenario switch: two choices, each with its own one-line description */
 .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 26px 0 30px; }
@@ -102,9 +102,11 @@ input[type=range]::-moz-range-thumb { width: 12px; height: 12px; border-radius: 
 /* notes: plain prose, three short reads */
 .notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 28px 44px; margin-top: 64px; }
 .notes h2 { font: 400 1.65rem/1.15 var(--serif); margin: 0 0 8px; }
-.notes p { margin: 0; color: #c9cde6; max-width: 36em; font: 400 1.06rem/1.6 var(--read); }
-footer { margin-top: 56px; color: var(--haze); font-size: 0.86rem; max-width: 62em; }
+.notes p { margin: 0; color: #c9cde6; font: 400 1.06rem/1.6 var(--read); }
+footer { margin-top: 56px; color: var(--haze); font-size: 0.86rem; }
 footer p { margin: 0 0 6px; }
+/* prose blocks end flush on both sides; hyphenation keeps the word spacing even */
+.intro, .what, .notes p, footer p { text-align: justify; hyphens: auto; -webkit-hyphens: auto; }
 [hidden] { display: none !important; }
 </style>
 
