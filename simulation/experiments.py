@@ -1,7 +1,7 @@
 """All runs for the spiral-arm project. Results -> results_spiral.pkl.gz (~5 min at N<=256, +12 min for N=512)."""
 import numpy as np, pickle, time
-import spiral_sim as S
-import shock_test as ST
+import spiralarms.galaxy as S
+import spiralarms.shocktube as ST
 
 T0 = time.time()
 out = {}

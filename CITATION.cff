@@ -1,0 +1,14 @@
+cff-version: 1.2.0
+message: "If you use this code, please cite it as below."
+title: "Spiral arms, live: gas dynamics of spiral arms in a 2D finite-volume simulation"
+version: 1.0.0
+date-released: 2026-12-03
+authors:
+  - family-names: Haghjoo
+    given-names: Aryana
+    orcid: "https://orcid.org/0009-0006-3071-7143"
+    affiliation: "Department of Physics and Astronomy, University of California Riverside"
+license: GPL-3.0-only
+repository-code: "https://github.com/aryana-haghjoo/galaxy-spiral-arms"
+url: "https://aryana-haghjoo.github.io/galaxy-spiral-arms/"
+keywords: [astrophysics, galaxies, spiral arms, hydrodynamics, finite volume]

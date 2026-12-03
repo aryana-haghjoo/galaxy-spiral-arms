@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "spiralarms"
+dynamic = ["version"]
+description = "Gas dynamics of galactic spiral arms: a 2D isothermal finite-volume solver with driven (quasi-static) and self-gravitating (transient) arms"
+readme = "README.md"
+license = { file = "LICENSE" }
+authors = [{ name = "Aryana Haghjoo" }]
+requires-python = ">=3.9"
+dependencies = ["numpy>=1.22"]
+keywords = ["astrophysics", "galaxies", "spiral arms", "hydrodynamics", "finite volume"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "License :: OSI Approved :: GNU General Public License v3 (GPLv3)",
+  "Topic :: Scientific/Engineering :: Astronomy",
+  "Topic :: Scientific/Engineering :: Physics",
+]
+
+[project.optional-dependencies]
+figures = ["matplotlib", "pillow"]
+notebook = ["matplotlib", "pillow", "ipykernel"]
+test = ["pytest"]
+
+[project.urls]
+Demo = "https://aryana-haghjoo.github.io/galaxy-spiral-arms/"
+Source = "https://github.com/aryana-haghjoo/galaxy-spiral-arms"
+
+[tool.setuptools]
+packages = ["spiralarms"]
+
+[tool.setuptools.dynamic]
+version = { attr = "spiralarms.__version__" }

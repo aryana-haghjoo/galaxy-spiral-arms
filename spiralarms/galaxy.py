@@ -1,9 +1,9 @@
 """
 Gas response to a spiral-arm potential in a 2D galactic disk.
 
-BACKBONE: the MUSCL-Hancock finite-volume scheme from HW2 (kh_sim.py).
+BACKBONE: the MUSCL-Hancock finite-volume scheme in spiralarms.finite_volume.
 The gradient, slope-limiter, face-extrapolation and flux-update routines are
-imported unchanged from kh_sim. What is new here:
+imported unchanged from finite_volume. What is new here:
 
   * isothermal equation of state  P = cs^2 rho  (no energy equation)
   * Rusanov flux rewritten for the isothermal system
@@ -18,7 +18,7 @@ Units: v0 = 1 (flat rotation speed), r in units of R0. If R0 = 10 kpc and
 v0 = 220 km/s, one time unit = 44 Myr and cs = 0.05 is about 11 km/s.
 """
 import numpy as np
-from kh_sim import gradient, slope_limit, to_faces, apply_fluxes   # <- HW2 backbone
+from .finite_volume import gradient, slope_limit, to_faces, apply_fluxes   # <- the backbone
 
 R, L = -1, 1
 
@@ -32,7 +32,7 @@ def rusanov_isothermal(rho_L, rho_R, vx_L, vx_R, vy_L, vy_R, cs):
     C = cs + np.maximum(np.abs(vx_L), np.abs(vx_R))
     qL = (rho_L, rho_L * vx_L, rho_L * vy_L)
     qR = (rho_R, rho_R * vx_R, rho_R * vy_R)
-    # same naming convention as kh_sim.getFlux: "L" is the state on the +x side
+    # same naming convention as finite_volume.rusanov_flux: "L" is the state on the +x side
     return tuple(0.5 * (a + b) - 0.5 * C * (ql - qr) for a, b, ql, qr in zip(fL, fR, qL, qR))
 
 

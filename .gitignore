@@ -8,3 +8,9 @@ simulation/cs_frames_*.pkl.gz
 simulation/summary_spiral.json
 simulation/*.webp
 simulation/eqs/*.png
+
+# Python packaging
+*.egg-info/
+build/
+dist/
+.pytest_cache/

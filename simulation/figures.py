@@ -2,7 +2,7 @@ import numpy as np, pickle, gzip, json
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
-import spiral_sim as S
+import spiralarms.galaxy as S
 
 plt.rcParams.update({'font.size': 10, 'axes.spines.top': False, 'axes.spines.right': False,
                      'savefig.bbox': 'tight', 'savefig.dpi': 200})

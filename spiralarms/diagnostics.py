@@ -1,3 +1,4 @@
+"""Diagnostics for the driven runs: cuts across an arm shock and the measured density jump."""
 import numpy as np
 
 def _interp(g, a, xs, ys):

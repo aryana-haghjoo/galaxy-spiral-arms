@@ -1,8 +1,8 @@
 """
 Spontaneous spiral-arm formation in a self-gravitating gas disk.
 
-BACKBONE: the same HW2 MUSCL-Hancock solver (via spiral_sim.py / kh_sim.py).
-What is new here, compared with spiral_sim.Galaxy:
+BACKBONE: the same MUSCL-Hancock solver (via galaxy.py / finite_volume.py).
+What is new here, compared with galaxy.Galaxy:
 
   * NO imposed spiral (F = 0) and we work in the inertial frame (Omega_p = 0)
   * gas SELF-GRAVITY: the disk's own potential, from a zero-padded FFT
@@ -18,8 +18,8 @@ that grows is a genuine instability of the disk.
 Units as before: G = 1, v0 = 1, R0 = 1 (10 kpc, 220 km/s, 44 Myr).
 """
 import numpy as np
-from kh_sim import gradient, slope_limit, to_faces, apply_fluxes   # <- HW2 backbone
-from spiral_sim import Galaxy, rusanov_isothermal
+from .finite_volume import gradient, slope_limit, to_faces, apply_fluxes   # <- the backbone
+from .galaxy import Galaxy, rusanov_isothermal
 
 
 class SelfGravDisk(Galaxy):
@@ -130,3 +130,13 @@ class SelfGravDisk(Galaxy):
         sig = self.cs * k / (np.pi * self.Q)
         lam_c = 4 * np.pi**2 * sig / k**2
         return 2 * np.pi * r / (2 * lam_c)
+
+
+def seed_modes(g, amp=0.02, mmax=12, seed=3):
+    """Small random-phase seed in m = 1..12 (no preferred arm number)."""
+    rng = np.random.default_rng(seed); p = np.zeros_like(g.r)
+    for m in range(1, mmax + 1):
+        p += np.cos(m * g.phi + rng.uniform(0, 2 * np.pi))
+    p *= amp / np.sqrt(mmax / 2)
+    rho = g.sig0 * (1 + p * (g.wsponge < 1))
+    g.Mass = rho * g.vol; g.Momx = rho * g.vx0 * g.vol; g.Momy = rho * g.vy0 * g.vol

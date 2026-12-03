@@ -1,13 +1,13 @@
 """Verification: isothermal colliding flows, run with the SAME isothermal MUSCL-Hancock
-update as the galaxy code (kh_sim helpers + rusanov_isothermal).
+update as the galaxy code (finite_volume helpers + rusanov_isothermal).
 Two streams rho=1, v=+-U collide at x=0, launching two shocks. Exact solution:
 gas between the shocks is at rest with density rho2, and the shocks move at Vs, where
   mass flux:            rho2 * Vs = (U + Vs)        (shock frame, rho1 = 1)
   isothermal jump:      rho2 = M1^2,  M1 = (U + Vs)/cs     (A.13 with gamma -> 1)
 => Vs = (-U + sqrt(U^2 + 4 cs^2))/2 ,  rho2 = ((U+Vs)/cs)^2."""
 import numpy as np
-from kh_sim import gradient, slope_limit, to_faces, apply_fluxes
-from spiral_sim import rusanov_isothermal
+from .finite_volume import gradient, slope_limit, to_faces, apply_fluxes
+from .galaxy import rusanov_isothermal
 
 def exact(U, cs):
     Vs = 0.5 * (-U + np.sqrt(U**2 + 4 * cs**2))
