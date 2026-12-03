@@ -11,8 +11,8 @@ The page runs the same solver in your browser. Move the sliders (sound speed, ar
 
 <table>
   <tr>
-    <td align="center"><img src="simulation/movie_readme_driven.gif" width="100%" alt="Gas shocking in a driven two-armed spiral"></td>
-    <td align="center"><img src="simulation/movie_readme_formation.gif" width="100%" alt="Arms growing in a self-gravitating disk at Q = 1"></td>
+    <td align="center" width="50%"><img src="simulation/movie_readme_driven.gif" width="400" alt="Gas shocking in a driven two-armed spiral"></td>
+    <td align="center" width="50%"><img src="simulation/movie_readme_formation.gif" width="400" alt="Arms growing in a self-gravitating disk at Q = 1"></td>
   </tr>
   <tr>
     <td align="center"><b>Quasi-static:</b> gas in a two-armed spiral potential, seen from the frame rotating with the pattern</td>
